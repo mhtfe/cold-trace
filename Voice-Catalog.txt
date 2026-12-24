@@ -1,0 +1,93 @@
+﻿Cold Trace   /   Voice catalog   /   2.0
+فهرست ضبط دیالوگ‌ها به فارسی و انگلیسی  •  حاوی جزئیات داستان و پایان آن
+
+در «تنظیمات» بخش «صدا» را باز کن و در «کتابخانهٔ صدا» گزینهٔ «فایل‌های دیالوگ» را بزن.
+برای هر ردیف فقط یک ضبط مجازِ فارسی یا انگلیسی را با نام ستون اول انتخاب کن. نام پایه باید دقیقاً یکسان باشد.
+تغییر زبان منوها متن زیرنویس را عوض می‌کند. صدای انتخاب‌شده همان فایل می‌ماند. برای تعویض صدا فایل جدید را انتخاب کن.
+گزینهٔ صدای انگلیسی شخصیت‌ها باید روشن بماند. اگر فایلی نباشد، مرورگر در صورت پشتیبانی متن انگلیسی را می‌خواند.
+برای هر فایل سقف ۴۰ میلیون بایت است. پس از بارگذاری دوبارهٔ صفحه باید فایل‌ها را مجدداً انتخاب کنی.
+
+Choose Settings → Sound → Audio library → Voice files. Keep character voices enabled.
+Load one authorized recording per row. WAV is an example. Match each basename exactly, with a browser-supported extension.
+Choose one language per clip. Switching the menu language changes subtitles. Reloading the game clears imported audio.
+Each file can be up to 40,000,000 bytes. This catalog contains story spoilers.
+
+Filename	Speaker	English	فارسی
+lena-call.wav	Lena	Dad. Count backwards.	بابا، برعکس بشمار.
+ch01-1-ward.wav	Ward	She used to say that when she was afraid of thunder. Count back from the lightning.	وقتی از رعد می‌ترسید همین را می‌گفت. از لحظهٔ برق آسمان برعکس بشمار.
+ch01-2-witness.wav	Witness	Black vans. White rook on the doors. The girl left something in the gutter.	وانت سیاه بود. نقش رخ سفید روی درش بود. دختره چیزی کنار جوی گذاشت.
+ch01-3-lena.wav	Lena	Three. Two. One. Hear that, Dad? A tram bell. Find the bell.	سه، دو، یک. شنیدی بابا؟ زنگ تراموا رو پیدا کن.
+ch02-1-ward.wav	Ward	That bell was our dinner call when we lived over the station.	وقتی بالای ایستگاه زندگی می‌کردیم، این زنگ یعنی وقت شامه.
+ch02-2-witness.wav	Witness	She was making a documentary. She wanted our side of the evacuation.	دخترت مستند می‌ساخت. می‌خواست ما هم از روز تخلیه بگیم.
+ch02-3-ward.wav	Ward	The man in this photograph buried my friends. I gave the speech at his funeral.	خودم توی مراسم خاکسپاری مرد توی این عکس سخنرانی کردم.
+ch03-1-archivist.wav	Archivist	Your daughter paid me in coffee. Best deal I ever made.	دخترت دستمزدم رو با قهوه داد. بهترین معاملهٔ عمرم بود.
+ch03-2-ward.wav	Ward	Thirty names. Every one of them still drawing a salary.	سی نفر. هنوز به همه‌شون حقوق می‌دن.
+ch03-3-archivist.wav	Archivist	Find the woman who drove the van. Calls herself Finch.	دنبال رانندهٔ وانت بگرد. خودش رو فینچ معرفی می‌کنه.
+ch04-1-finch.wav	Finch	I drove, Colonel. I did not know who was in the back until she started singing.	سرهنگ، من راننده بودم. تا وقتی آواز نخوند نفهمیدم کی پشت وانته.
+ch04-2-ward.wav	Ward	What was she singing?	چی می‌خوند؟
+ch04-3-finch.wav	Finch	The same song you used to sing to us in the field hospital.	همون آهنگی که توی بیمارستان صحرایی برامون می‌خوندی.
+ch05-1-finch.wav	Finch	I counted nine families still inside. Give them a way out.	هنوز نه خانواده اون تو هستن. راه خروج رو باز کن.
+ch05-2-ward.wav	Ward	That mark on the map is a microphone. Lena hid a recorder.	این علامت میکروفونه. لنا یه ضبط‌صوت قایم کرده.
+ch05-3-lena.wav	Lena	If you found this, he took the bait. Do not trade him the original.	اگه اینو پیدا کردی یعنی به دام افتاده. نسخهٔ اصلی رو بهش نده.
+ch06-1-ross.wav	Ross	You should have stayed retired, sir.	کاش بازنشسته می‌موندین، قربان.
+ch06-2-ward.wav	Ward	I see her name. Passenger seventeen. She is alive.	اسمش اینجاست. مسافر هفده. زنده‌ست.
+ch06-3-finch.wav	Finch	Board now. By sunrise the whole harbor will know your face.	الان سوار شو. تا طلوع همهٔ بندر قیافه‌ت رو می‌شناسن.
+ch07-1-lena.wav	Lena	I can hear a crane. Once every twelve seconds. There is water under the floor.	صدای جرثقیله. هر دوازده ثانیه. زیر پام هم صدای آبه.
+ch07-2-finch.wav	Finch	That is the floating clinic. Rook uses it to move people.	درمانگاه شناوره. رخ باهاش آدم جابه‌جا می‌کنه.
+ch07-3-ward.wav	Ward	I brought her that cassette player from this very port. I thought she threw it away.	همین‌جا اون ضبط‌صوت رو خریدم. فکر می‌کردم دور انداخته.
+ch08-1-finch.wav	Finch	A doctor just called for a pressure dressing. We are close.	یه پزشک باند خواست. نزدیکیم.
+ch08-2-ward.wav	Ward	Blood on the sheet. No patient.	خون روی ملحفه‌ست. بیمار نیست.
+ch08-3-doctor.wav	Doctor	She broke a window to get a boy out. The blood is mine.	شیشه رو شکست تا پسر رو نجات بده. خون مال منه.
+ch09-1-lena.wav	Lena	What did you tell them, Dad? About the bridge?	دربارهٔ پل چی بهشون گفتی بابا؟
+ch09-2-ward.wav	Ward	That the last convoy was clear when I gave the order.	گفتم وقتی دستور دادم آخرین کاروان از پل رد شده بود.
+ch09-3-lena.wav	Lena	Listen to the left channel. Someone cut eleven seconds out of your copy.	کانال چپ رو گوش کن. یازده ثانیه از نسخهٔ تو حذف شده.
+ch10-1-ward.wav	Ward	Those are school buses. I can hear the children.	اتوبوس مدرسه‌ست. صدای بچه‌ها رو می‌شنوم.
+ch10-2-finch.wav	Finch	I was on the last one. We got off before the bridge went.	من توی آخری بودم. قبل از فرو ریختن پل پیاده شدیم.
+ch10-3-ward.wav	Ward	All these years you let me visit an empty grave.	این همه سال گذاشتین سر قبر خالی بیام.
+ch11-1-ward.wav	Ward	My name is Elias Ward. I ordered the bridge destroyed. Here is everything I failed to ask.	من الیاس وارد هستم. دستور تخریب پل رو دادم. حالا می‌گم چه سؤال‌هایی نپرسیدم.
+ch11-2-vale.wav	Vale	Very moving. But the girl has gone uphill.	تأثیرگذار بود. ولی دخترت رفته بالای کوه.
+ch11-3-finch.wav	Finch	Keep him talking. I have the coordinates of his uplink.	بذار حرف بزنه. مختصات ارتباطش رو پیدا کردم.
+ch12-1-finch.wav	Finch	That truck has two seats. I will drive.	کامیون دو تا صندلی داره. من می‌رونم.
+ch12-2-ward.wav	Ward	She kept the second half of the tape somewhere he could never search.	نیمهٔ دوم نوار رو جایی گذاشته که ویل نمی‌تونه بگرده.
+ch12-3-lena.wav	Lena	Dad, remember how we sent music through the heating pipes?	بابا یادته چطور از لوله‌های بخاری برای هم آهنگ می‌فرستادیم؟
+ch13-1-ward.wav	Ward	Three taps for yes. Two for no. I am here, kid.	سه ضربه یعنی بله. دو ضربه یعنی نه. من اینجام عزیزم.
+ch13-2-finch.wav	Finch	I have the roster. Half these guards have never seen Vale.	اسامی رو دارم. نصف این نگهبان‌ها ویل رو ندیدن.
+ch13-3-lena.wav	Lena	North ridge. Blue door. They move me when the siren sounds.	یال شمالی. در آبی. وقتی آژیر بکشه جابه‌جام می‌کنن.
+ch14-1-finch.wav	Finch	The guards are turning back. Someone changed the route.	نگهبان‌ها دارن برمی‌گردن. مسیر عوض شده.
+ch14-2-vale.wav	Vale	I taught you to use a diversion, Colonel.	سرهنگ، خودم بهت یاد دادم چطور حواسشون رو پرت کنی.
+ch14-3-ward.wav	Ward	And I taught you to check who is listening.	منم بهت یاد دادم ببینی کی داره گوش می‌ده.
+ch15-1-soldier.wav	Soldier	He said you took the money. He said you knew.	گفت تو پول رو گرفتی. گفت می‌دونستی.
+ch15-2-ward.wav	Ward	Tell them to take the south road. Nobody owes me a thing.	بگو از راه جنوبی برن. کسی به من بدهکار نیست.
+ch15-3-finch.wav	Finch	Lena just sent a picture. That is the observatory mirror behind her.	لنا عکس فرستاد. پشتش آینهٔ رصدخانه‌ست.
+ch16-1-lena.wav	Lena	I am done hiding the truth. I need you to get me home.	دیگه حقیقت رو پنهان نمی‌کنم. بیا منو ببر خونه.
+ch16-2-ward.wav	Ward	I should have listened when you asked about the bridge.	باید وقتی دربارهٔ پل پرسیدی گوش می‌دادم.
+ch16-3-lena.wav	Lena	Start by listening now. Vale is heading for the cable car.	الان گوش کن. ویل داره می‌ره طرف تله‌کابین.
+ch17-1-vale.wav	Vale	You can have your reputation or your daughter. Your choice.	آبروت یا دخترت. انتخاب کن.
+ch17-2-ward.wav	Ward	You are six hours late. I already told them everything.	شش ساعت دیر گفتی. همه‌چیز رو تعریف کردم.
+ch17-3-lena.wav	Lena	You look terrible, Dad. Here, give me the radio. I know a way down.	بابا، چقدر خسته‌ای! رادیو رو بده. راه برگشت رو بلدم.
+ch18-1-lena.wav	Lena	Stay close. I know what these switches do, but I need time to work.	نزدیکم بمون. کار کلیدها رو بلدم ولی زمان لازم دارم.
+ch18-2-ward.wav	Ward	When we get back, I am going to testify again. Will you come?	وقتی برگشتیم دوباره شهادت می‌دم. باهام میای؟
+ch18-3-lena.wav	Lena	Only if you let me finish the interview this time. Start at the beginning, Dad.	فقط اگه این بار بذاری مصاحبه رو تموم کنم. از اول بگو بابا.
+archive-01.wav	Archive	A half-recorded birthday message. Lena asks if you still count the space between thunder and lightning.	در پیام نیمه‌کارهٔ تولد، لنا می‌پرسد هنوز فاصلهٔ برق و رعد را می‌شماری؟
+archive-02.wav	Archive	An old ticket with a bell scratched into the paper. On the back, the first name on the list of missing soldiers.	روی بلیت قدیمی تصویر زنگ حک شده. پشتش اولین نام از فهرست سربازان گمشده است.
+archive-03.wav	Archive	A payroll photo shows Vale twelve days after the funeral. He is wearing your regimental tie.	در عکس روز پرداخت، ویل دوازده روز بعد از مراسم خودش کراوات هنگ را پوشیده است.
+archive-04.wav	Archive	A medical bracelet identifies Finch as the last patient transported out of the field hospital.	دستبند بیمارستان نشان می‌دهد فینچ آخرین بیماری بود که از بیمارستان صحرایی منتقل شد.
+archive-05.wav	Archive	Nine apartment keys hang from one ring. The smallest has been carefully labeled “home”.	نه کلید روی یک حلقه است. روی کوچک‌ترینشان نوشته‌اند خانه.
+archive-06.wav	Archive	Ross kept every letter his brother sent while he was away. The final envelope is empty.	راس تمام نامه‌های برادرش را نگه داشته. پاکت آخر خالی است.
+archive-07.wav	Archive	A repair receipt for a red cassette player, paid for every year since Lena turned nine.	از تولد نه‌سالگی لنا، هر سال هزینهٔ تعمیر آن ضبط‌صوت پرداخت شده است.
+archive-08.wav	Archive	The boy from the clinic drew a line between two cranes. Underneath he wrote “the long way out”.	پسرک میان دو جرثقیل خطی کشیده و زیرش نوشته راه طولانی خروج.
+archive-09.wav	Archive	Two magnetic tape boxes share a serial number. Only one has been opened.	دو جعبهٔ نوار شمارهٔ یکسان دارند. فقط یک جعبه باز شده است.
+archive-10.wav	Archive	A bridge toll receipt is stamped eleven seconds after the final convoy was declared clear.	رسید عوارض پل یازده ثانیه پس از اعلام خروج آخرین کاروان ثبت شده است.
+archive-11.wav	Archive	A journalist wrote down your first broadcast. The margins are full of names.	خبرنگاری اولین پخش را یادداشت کرده. حاشیه‌های صفحه پر از اسم است.
+archive-12.wav	Archive	The truck log records the same trip sixty times. Nobody signed for the return cargo.	شصت سفر یکسان در دفتر کامیون ثبت شده. هیچ‌کس مسیر برگشت را امضا نکرده است.
+archive-13.wav	Archive	Finch has crossed her own name off the casualty list.	فینچ نام خودش را از فهرست جان‌باخته‌ها خط زده است.
+archive-14.wav	Archive	The blue door was painted by a volunteer rescue crew. The paint beneath it is hospital green.	در آبی را امدادگران رنگ کرده‌اند. زیر آن سبز بیمارستانی است.
+archive-15.wav	Archive	A soldiers’ petition asks for their families to be told the truth. All thirty signatures are there.	درخواست سربازها برای گفتن حقیقت به خانواده‌ها، سی امضا دارد.
+archive-16.wav	Archive	A reply from the valley reads “Copy received. No further transmission required.”	پاسخ دره می‌گوید نسخه رسید. ارسال دیگری لازم نیست.
+archive-17.wav	Archive	A notebook lists every sound Lena used to keep track of the hours. Your footsteps are the final entry.	دفترچهٔ لنا پر از صداهایی است که با آن‌ها زمان را می‌شمرد. آخرین مورد صدای قدم‌های توست.
+archive-18.wav	Archive	A tram ticket for two. Lena has already marked the date of the hearing on the back.	بلیت دو نفرهٔ تراموا. لنا تاریخ جلسهٔ تحقیق را پشت آن نوشته است.
+extra-01.wav	Lena	I hear a working generator on the west side.	صدای یک ژنراتور روشن از غرب میاد.
+extra-02.wav	Lena	The live generator is east of us.	ژنراتور روشن در شرق ماست.
+extra-03.wav	Lena	Cover me. I can release the brake.	هوامو داشته باش. می‌تونم ترمز رو آزاد کنم.
+extra-04.wav	Guard	Check the noise!	صدا رو بررسی کن!
+extra-05.wav	Guard	Who is there?	کی اونجاست؟

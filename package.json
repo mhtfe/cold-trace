@@ -1,0 +1,5 @@
+{
+ "name":"cold-trace","private":true,"version":"2.0.0",
+ "scripts":{"start":"node server.cjs","test":"node test.cjs","build":"node build.cjs","qa":"node qa.cjs","soak":"node qa.cjs --long"},
+ "description":"Standalone FPS. Three.js r170 is bundled under vendor for offline use."
+}
