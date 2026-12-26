@@ -16,3 +16,10 @@ jobs:
       - run: npm run test:online
       - run: npm run qa
       - run: npm run qa:coop
+      - name: Check Codespaces startup and repeated launch
+        env:
+          CODESPACE_NAME: cold-trace-ci
+        run: |
+          npm run codespaces
+          npm run codespaces
+          curl --fail --silent --show-error http://127.0.0.1:4173/health

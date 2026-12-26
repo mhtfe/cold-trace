@@ -114,18 +114,27 @@ console.log('PASS 4 seats, isolation, permissions, resume, maps, waves, damage, 
 // together, without requiring permission to open a TCP client socket.
 async function checkHTTP(){
  const {Duplex}=require('node:stream');
- const {createServer}=require('./server.cjs');
- const server=createServer(['https://team.github.io']),streams=[];
+ const {createServer,serverOrigins,codespaceOrigin,GAME_PORT}=require('./server.cjs');
+ const config=require('./.devcontainer/devcontainer.json');
+ assert.deepEqual(config.forwardPorts,[GAME_PORT]);
+ assert.equal(config.portsAttributes[GAME_PORT].protocol,'http');
+ assert.equal(config.postStartCommand,'npm run codespaces');
+ const env={CODESPACE_NAME:'cold-trace-example',ALLOWED_ORIGINS:' https://team.github.io '};
+ const url='https://cold-trace-example-4173.app.github.dev';
+ assert.deepEqual(serverOrigins(env),['https://team.github.io',url]);
+ assert.deepEqual(serverOrigins({}),[]);
+ assert.equal(codespaceOrigin({...env,GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'dev.example',PORT:'9000'}),'https://cold-trace-example-9000.dev.example');
+ const server=createServer(serverOrigins(env)),streams=[];
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- function request(path,upgrade=false){
+ function request(path,origin=''){
   const writes=[];
   const socket=new Duplex({
    read(){},write(chunk,enc,done){writes.push(Buffer.from(chunk));done()}
   });
   streams.push(socket);
   server.emit('connection',socket);
-  const headers=['GET '+path+' HTTP/1.1','Host: game.test'];
-  if(upgrade)headers.push('Upgrade: websocket','Connection: Upgrade','Origin: https://team.github.io',
+  const headers=['GET '+path+' HTTP/1.1','Host: localhost:4173'];
+  if(origin)headers.push('Upgrade: websocket','Connection: Upgrade','Origin: '+origin,
     'Sec-WebSocket-Version: 13','Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==');
   else headers.push('Connection: close');
   socket.push(Buffer.from(headers.join('\r\n')+'\r\n\r\n'));
@@ -145,7 +154,11 @@ async function checkHTTP(){
   await request('/').wait(/src="online\.js"/);
   await request('/health').wait(/"protocol":1/);
   await request('/squad-rooms.cjs').wait(/404 Not Found/);
-  const a=request('/squad',true),b=request('/squad',true);
+  await request('/cold-trace.log').wait(/404 Not Found/);
+  await request('/.devcontainer/devcontainer.json').wait(/404 Not Found/);
+  await request('/squad','https://other-4173.app.github.dev').wait(/403 Forbidden/);
+  await request('/squad',url.replace('4173','4174')).wait(/403 Forbidden/);
+  const a=request('/squad',url),b=request('/squad',url);
   await a.wait(/101 Switching Protocols/);await b.wait(/101 Switching Protocols/);
   a.send({v:1,type:'create',name:'آرمان'});
   const result=await a.wait(/"type":"joined"/);
@@ -155,7 +168,7 @@ async function checkHTTP(){
   a.send({type:'start'});await b.wait(/"type":"frame"/);
   a.send({type:'input',round:1,action:'shot',x:-1.4,z:15.8,y:0,yaw:0,pitch:0,height:1.67,lean:0,gun:0});
   await b.wait(/"type":"shot"/);
-  console.log('PASS production HTTP parser, web client, health and two upgraded streams sharing a live round in memory')
+  console.log('PASS Codespaces config, forwarded origin, HTTP and two upgraded streams sharing a round in memory')
  }finally{
   for(const s of streams)s.destroy();
   server.shutdown()

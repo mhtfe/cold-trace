@@ -17,7 +17,12 @@ window.testing={
  squad,save,player:()=>player,mode:()=>mode,frame:()=>{seconds+=.05;if(mode==='play')tick(.05)},
  key:input,click:id=>$(id).click(),leave:squadLeave,fire:shoot,link:squadLink,send:squadSend,
  storage:()=>JSON.stringify([...testStorage].filter(([k])=>k.startsWith('coldtrace.story'))),
- connect:(name,code)=>{squad.server='http://localhost:4173';squad.name=name;squad.code=code||'';squadConnect(code?'join':'create')},
+ openOnline:href=>{
+  squad.page=new URL(href);
+  if(squad.page.hash)squadInvite();else squadMenu();
+  return {code:$('netCode').value,server:$('netHost')?.value}
+ },
+ connect:name=>{$('netName').value=name;$('panel').querySelector('.actions .primary').click()},
  render:()=>{atmosphere(.03,seconds);draw()},
  screen:()=>{
   draw();const img=new Image();img.src=renderer.domElement.toDataURL('image/jpeg',.97);

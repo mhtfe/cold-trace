@@ -1,4 +1,4 @@
 'use strict';
-// Leave empty when the site and game server share a host. For GitHub Pages
-// set the public HTTPS origin of the room server. Never put secrets here.
+// Codespaces uses its own forwarded HTTPS origin automatically.
+// Leave this empty unless hosting a separate static client such as GitHub Pages.
 const SQUAD_SERVER = '';

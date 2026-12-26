@@ -6,7 +6,8 @@ function failure(message){result.textContent='FAILED '+message}
 window.onerror=failure;
 function assert(value,label){if(!value)throw Error(label)}
 window.TestSocket=class{
- constructor(){
+ constructor(url){
+  this.url=url;
   this.bufferedAmount=0;this.readyState=0;
   this.peer=hub.connect(m=>{
    const data=JSON.stringify(m);
@@ -32,11 +33,6 @@ function run(){
  function tick(n=1){
   for(let i=0;i<n;i++){a.frame();b.frame();flush();hub.tick();flush()}
  }
- a.connect('وارد');flush();
- const room=hub.rooms.get(a.squad.code);
- assert(room&&a.link().includes(room.code),'create / invite');
- b.connect('Finch',room.code);flush();
- assert(b.squad.room.members.length===2,'second seat');
  const capture=location.hash.slice(1);
  const preview=()=>{
   document.body.style.overflow='hidden';
@@ -44,6 +40,21 @@ function run(){
   panes[0].contentWindow.dispatchEvent(new Event('resize'));a.screen();
   result.hidden=true;result.textContent='PASS preview'
  };
+ const origin='https://cold-trace-example-4173.app.github.dev';
+ assert(a.openOnline('file:///Cold-Trace.html').server==='http://127.0.0.1:4173','offline server');
+ assert(a.openOnline('http://192.168.1.23:4173/').server==='http://192.168.1.23:4173','LAN server');
+ assert(a.openOnline('https://team.github.io/game/').server==='','GitHub Pages manual server');
+ assert(a.openOnline(origin+'/index.html?preview=private').server===undefined,'automatic Codespace server');
+ if(capture==='codespaces')return preview();
+ a.connect('وارد');flush();
+ const room=hub.rooms.get(a.squad.code);
+ assert(room&&a.link()===origin+'/#squad='+room.code,'clean invite without query parameters');
+ assert(a.squad.socket.url===origin.replace('https:','wss:')+'/squad','secure WebSocket');
+ if(capture==='host')return preview();
+ const guest=b.openOnline(a.link()+'&server=https://wrong.example');
+ assert(guest.code===room.code&&guest.server===undefined,'automatic invitation');
+ b.connect('Finch');flush();
+ assert(b.squad.socket.url===a.squad.socket.url&&b.squad.room.members.length===2,'same room and server');
  b.click('netStart');flush();
  if(capture==='lobby')return preview();
  a.click('netStart');flush();tick(2);
@@ -86,5 +97,5 @@ function run(){
  assert(b.squad.room.host===b.squad.id,'host migration');
  b.leave();flush();
  assert(!hub.rooms.size&&a.storage()===first&&b.storage()===second,'cleanup and campaign isolation');
- result.textContent='PASS two clients · invite, ready, three maps, movement, markers, firing, smoke, revive, results, replay, host migration, saves'
+ result.textContent='PASS two clients · Codespaces UI, WSS URL, invite, ready, three maps, movement, markers, firing, smoke, revive, results, replay, host migration, saves'
 }

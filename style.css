@@ -168,6 +168,8 @@ nav button:has(kbd):not(.primary) kbd{color:#89edd7;direction:ltr}
 .netPanel #netGun{width:60%;margin-inline-start:12px}
 #netError{font:14px/1.8 Tahoma,sans-serif;color:#ffc292;margin-top:8px}
 .netNote{background:#ff722b13;color:#ffd2b8;padding:8px 12px}
+.netSpace{margin-top:12px;padding:10px 14px;border-inline-start:3px solid #83e3cf;background:#74ccb40e}
+.netSpace bdi{display:block;color:#93edd2;font-weight:650}
 #squadHud{top:16vh;left:3vw;padding:9px 12px;width:clamp(170px,19vw,286px);background:#05121bb3;font:14px/1.8 Tahoma,sans-serif;letter-spacing:0;border-left:2px solid #77bcb3}
 #squadHud div{display:flex;justify-content:space-between;gap:8px}
 #squadHud span{direction:ltr}

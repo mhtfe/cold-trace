@@ -6,7 +6,19 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const files=new Set(['index.html','Cold-Trace.html','style.css','QA.html','qa-browser.js',
  ...Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1])]);
-function createServer(origins=(process.env.ALLOWED_ORIGINS||'').split(',').map(o=>o.trim()).filter(Boolean)){
+const GAME_PORT=4173;
+// GitHub terminates HTTPS and may forward the upgrade with a local Host header.
+// Trust only the origin for this workspace and port, never a forwarded header.
+function codespaceOrigin(env=process.env,port=Number(env.PORT)||GAME_PORT){
+ const name=env.CODESPACE_NAME,domain=env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN||'app.github.dev';
+ if(!name||!/^[a-z0-9-]+$/i.test(name)||!/^[a-z0-9.-]+$/i.test(domain))return '';
+ return 'https://'+name.toLowerCase()+'-'+port+'.'+domain.toLowerCase()
+}
+function serverOrigins(env=process.env){
+ const configured=(env.ALLOWED_ORIGINS||'').split(',').map(o=>o.trim());
+ return [...configured,codespaceOrigin(env)].filter(Boolean)
+}
+function createServer(origins=serverOrigins()){
  const hub=new SquadRooms();
  const server=http.createServer((req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -27,10 +39,12 @@ function createServer(origins=(process.env.ALLOWED_ORIGINS||'').split(',').map(o
  return server
 }
 if(require.main===module){
- const port=Number(process.env.PORT)||4173;
- const host=process.env.HOST||(process.argv.includes('--lan')||process.env.PORT?'0.0.0.0':'127.0.0.1');
+ const port=Number(process.env.PORT)||GAME_PORT;
+ const forwarded=codespaceOrigin();
+ const host=process.env.HOST||(forwarded||process.argv.includes('--lan')||process.env.PORT?'0.0.0.0':'127.0.0.1');
  const server=createServer();
  server.listen(port,host,()=>{
+  if(forwarded){console.log('Cold Trace • '+forwarded+'  |  Open port '+port+' in the Ports tab.');return}
   console.log('Cold Trace • http://127.0.0.1:'+port+'  |  WebSocket /squad  |  '+host);
   if(host==='0.0.0.0')for(const nic of Object.values(require('node:os').networkInterfaces()).flat()){
    if(nic.family==='IPv4'&&!nic.internal)console.log('LAN • http://'+nic.address+':'+port)
@@ -38,4 +52,4 @@ if(require.main===module){
  });
  process.once('SIGTERM',()=>server.shutdown());process.once('SIGINT',()=>server.shutdown())
 }
-module.exports={createServer};
+module.exports={createServer,codespaceOrigin,serverOrigins,GAME_PORT};
