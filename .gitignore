@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+*.zip
+*.log
+.ct3-*/
+.cto-*/
+/_*
+/QA-Coop.html
+/*.pdf
+/10-Game-Ideas-FA.txt
+/لبست اپدیت.txt

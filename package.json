@@ -1,5 +1,15 @@
 {
- "name":"cold-trace","private":true,"version":"2.0.0",
- "scripts":{"start":"node server.cjs","test":"node test.cjs","build":"node build.cjs","qa":"node qa.cjs","soak":"node qa.cjs --long"},
- "description":"Standalone FPS. Three.js r170 is bundled under vendor for offline use."
+ "name":"cold-trace","private":true,"version":"3.1.0",
+ "engines":{"node":">=22.4.0"},
+ "scripts":{
+  "start":"node server.cjs",
+  "lan":"node server.cjs --lan",
+  "test":"node test.cjs && node squad-test.cjs",
+  "test:online":"node network-test.cjs",
+  "build":"node build.cjs",
+  "qa":"node qa.cjs",
+  "qa:coop":"node build.cjs && node qa-duo.cjs",
+  "soak":"node qa.cjs --long"
+ },
+ "description":"Cold Trace FPS. Offline story and 2–4 player WebSocket co-op. Three.js r170 is bundled under vendor."
 }

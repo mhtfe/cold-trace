@@ -1,7 +1,6 @@
 'use strict';
 let stage,sky,precip,sun,chopper,rotor,hero,fx,ground,backdrop;
-const skyMaps=[],buildings=[],treeGeometry=new T.ConeGeometry(1,1,7);
-assets.add(treeGeometry);
+const skyMaps=[],buildings=[];
 const reflection=new T.WebGLRenderTarget(640,360,{depthBuffer:true});
 const mirrorCamera=new T.PerspectiveCamera();
 const screenSize=new T.Vector2();
@@ -100,7 +99,7 @@ function lighting(region,menu){
  const ambient=new T.HemisphereLight([0xb4dcff,0xffe6d5,0xdcf2ff][region],0x52617b,menu?1.0:[1.37,1.55,1.84][region]);stage.add(ambient);
  sun=new T.DirectionalLight(region===2?0xffead1:0xffac79,menu?4:[1.9,3.2,2.4][region]);
  sun.position.set(17,menu?7:29,-26);stage.add(sun,sun.target);
- const cam=sun.shadow.camera;Object.assign(cam,{left:-36,right:36,top:36,bottom:-36,near:.2,far:115});cam.updateProjectionMatrix();
+ const cam=sun.shadow.camera;Object.assign(cam,{left:-43,right:43,top:43,bottom:-43,near:.2,far:131});cam.updateProjectionMatrix();
  sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.035;sun.shadow.bias=-.0002;
  sun.castShadow=!menu&&settings.quality>0;
  const edgeLight=new T.DirectionalLight(0x9cdcff,menu?2.45:.65);edgeLight.position.set(-5,5,menu?-3:5);stage.add(edgeLight);
@@ -125,7 +124,7 @@ function skyline(p,menu,r){
  for(let i=0;i<76;i++){
  let x=(r()-.5)*180,z=-34-r()*105,h=8+r()*38;
  if(menu){h*=.55+.45*clamp(Math.abs(x-12)/39,0,1);if(z>-65)h*=.49}
- else{z+=10;if(i%2)z=-z;if(Math.abs(x)<27&&Math.abs(z)<32)continue}
+ else{z+=10;if(i%2)z=-z;if(Math.abs(x)<76&&Math.abs(z)<91)z=Math.sign(z||1)*(95+r()*24)}
  const w=4+r()*10;
  box(p,x,h/2-5,z,w,h,9,windowsMat(i%3));
  box(p,x,h-5,z,w*.6,2.3,6,0x26373e);
@@ -192,45 +191,58 @@ function truck(p,x,z){
  box(g,0,1.17,-1.23,2,1.29,1.51,nylon);
  box(g,0,1.43,-1.25,2.035,.52,1.23,0x172b33);
  for(let s of [-1,1]){
- for(let a of [-1,1])cyl(g,s*1.01,.44,1.48*a,.43,.28,ink).rotation.z=pi/2;
+ for(let a of [-1,1]){
+  cyl(g,s*1.01,.44,1.48*a,.43,.28,ink).rotation.z=pi/2;
+  cyl(g,s*1.16,.44,1.48*a,.265,.045,0x646665).rotation.z=pi/2;
+  cyl(g,s*1.19,.44,1.48*a,.143,.05,nylon).rotation.z=pi/2;
+  for(let k=0;k<8;k++)cyl(g,s*1.195,.44+.197*Math.sin(k*pi/4),1.48*a+.197*Math.cos(k*pi/4),.027,.023,ink).rotation.z=pi/2
+ }
+ box(g,s*.46,1.21,2.155,.87,.91,.053,0x192321);
+ box(g,s*.46,1.52,2.19,.78,.28,.036,0x283e45);
+ box(g,s*.46,1.13,2.191,.32,.045,.042,edge);
+ box(g,s*1.08,1.46,-1.62,.26,.18,.33,gunmetal);
+ box(g,s*.63,.86,-2.004,.49,.21,.019,lit(0xffe6bc));
+ box(g,s*.61,1.921,-.086,.081,.11,3.54,gunmetal);
  box(g,s*.83,.74,2.17,.23,.14,.08,lit(0xff3e19));glow(g,s*.83,.74,2.22,1.45,0xff3611);
  for(let j=0;j<4;j++)box(g,s*1.08,1.28,-.43+j*.73,.045,1.41,.054,ink)
  }
 }
-function lena(parent,x,z){
+function lena(parent,x,z,role='lena'){
  const g=group(parent,x,0,z);
- ball(g,0,1.11,0,.237,.386,.16,0xba6027);
- ball(g,0,1.57,0,.133,.16,.132,0xc9886a);ball(g,0,1.64,.048,.155,.143,.156,0x342622);
- ball(g,0,1.47,.129,.143,.188,.071,0x342622);
- newFace(g,0xc9886a,true);
- cyl(g,0,1.423,0,.163,.096,0x657274);
- box(g,0,1.182,-.159,.022,.43,.01,0x302725);
- const limbs=[];
- for(let s of [-1,1]){
- const leg=group(g,s*.1,.89,0);limbs.push(leg);
- between(g,V(s*.195,1.32,0),V(s*.256,.842,-.06),.068,0xc3622a);
- between(leg,V(),V(s*.03,-.8,0),.089,0x293445);
- box(leg,s*.03,-.816,-.07,.15,.14,.27,ink)
+ const main=({lena:0xad4f29,patient:0x628a90,doctor:0x94b6ae,archivist:0x806039,soldier:0x434a36,finch:0x263937})[role]||0x535f70;
+ const jacket=coatFabric(main),skin=role==='witness'?0xac6954:0xd19270;
+ 
+ const upper=group(g,0,1.035,0);
+ ball(upper,0,.142,0,.223,.318,.158,jacket);
+ ball(upper,0,-.055,0,.227,.152,.162,jacket);
+ for(let j=0;j<4;j++)ball(upper,0,.012+j*.082,0,.237-j*.003,.091,.169,jacket);
+ cyl(upper,0,.406,0,.061,.159,skin);
+ const head=group(upper,0,.527,-.029);
+ for(let j=0;j<3;j++)ball(upper,0,.342+j*.026,0,.183,.053,.191,j===1?0x566967:cloth);
+ box(upper,0,.12,-.171,.014,.46,.012,0x262724);
+ box(upper,0,.266,-.183,.017,.044,.007,0xb7aa86);
+ const limbs=[],arms=[];
+ for(const side of [-1,1]){
+  const arm=group(upper,side*.216,.287,0);arms.push(arm);
+  ball(arm,0,-.105,0,.093,.198,.108,jacket);
+  ball(arm,0,-.332,-.022,.075,.176,.085,jacket).rotation.x=.15;
+  cyl(arm,0,-.46,-.04,.071,.055,nylon);
+  ball(arm,0,-.515,-.057,.05,.083,.061,skin);
+  for(let f=0;f<4;f++)ball(arm,side*.02,-.568,-.092+f*.023,.018,.054,.014,skin);
+  const leg=group(g,side*.111,.925,0);limbs.push(leg);
+  ball(leg,0,-.215,0,.119,.306,.125,0x2d3c4b);
+  ball(leg,side*.016,-.59,.012,.097,.285,.106,0x253543);
+  cyl(leg,side*.016,-.79,.018,.102,.179,0x221f1c);
+  ball(leg,side*.016,-.849,-.05,.104,.073,.165,0x322f2c)
  }
- box(g,0,1.166,.16,.277,.4,.12,nylon);
- g.userData.limbs=limbs;return g
-}
-function mountain(p,r){
- for(let j=0;j<35;j++){
- const a=j*2.4,d=60+r()*45,h=15+r()*39;
- const rock=new T.Mesh(new T.ConeGeometry(28,h,7),material(j%2?0xa2b4c3:0x637386));
- rock.position.set(Math.sin(a)*d,h*.5-5,Math.cos(a)*d);p.add(rock)
- }
- const branches=treeGeometry;
- for(let j=0;j<110;j++){
- let a=j*2.4,d=39+r()*15,h=4+r()*10,x=Math.sin(a)*d,z=Math.cos(a)*d;
- cyl(p,x,h*.32,z,.21,h*.68,nylon);
- for(let k=0;k<4;k++)mesh(p,branches,k===3?0xb7c9cd:0x314745,x,(.44+k*.154)*h,z,h*(.22-.037*k),h*.43,h*(.22-.037*k))
- }
+ g.userData={limbs,arms,head,upper};
+ fitPortrait(g,role==='lena'||role==='finch');
+ sceneCostume(g,role);
+ return g
 }
 function harbor(p,r){
  for(let i=0;i<8;i++){
- const x=(i%2?-1:1)*(32+r()*12),z=r()*92-46,h=14+r()*18;
+ const x=(i%2?-1:1)*(72+r()*12),z=r()*92-46,h=14+r()*18;
  box(p,x,h/2,z,1,h,1,0x975339);box(p,x,h,z,27,1.04,1.2,0xbe663b);
  for(let s of [-1,1]){
  between(p,V(x,h+4,z),V(x+12*s,h,z),.106,ink);
@@ -248,50 +260,25 @@ function arena(){
  if(region===1)harbor(p,r);
  if(region===2)mountain(p,r);
  const floor=(region===2?snow:road);
- floor.map.repeat.set(10,12);ground=box(p,0,-.16,0,54,.32,66,floor);ground.castShadow=false;
+ floor.map.repeat.set(26,31);ground=box(p,0,-.16,0,140,.32,165,floor);ground.castShadow=false;
  const tint=region===2?0x627381:0xb9a779;
- for(let j=-28;j<=28;j+=5){
+ for(let j=-72;j<=72;j+=5){
  for(let s of [-1,1])box(p,s*2.44,.012,j,.102,.018,2.81,tint)
  }
- for(let s of [-1,1]){
- for(let i=-3;i<=3;i++){
- const x=25*s,z=i*9;
- if(region===0){
- const h=r()*14+6;
- box(p,x,h*.5,z,4.3,h,8.94,windowsMat((i+3)%3));box(p,x,1.92,z,4.46,3.8,8.95,wall);
- box(p,x-s*2.28,1.5,z,.12,3,4,steel);
- box(p,x-s*2.5,3.26,z,.66,.23,5.1,gunmetal);
- const sign=label(p,['CAFE','NORTH','BANK','HOTEL'][Math.abs(i)],x-s*2.39,3.74,z,4.2,.89,'#ffb384','#5c2421');sign.rotation.y=-s*pi/2;
- const detail=group(stage,x-s*2.35,0,z);special.lods.push({x,z,detail});
- if((i+ch)%3===0){
- for(let k=0;k<7;k++)box(detail,-s*.59,3.14,k*.75-2.25,1.62,.2,.75,k%2?0xb65a43:0xe9ceb2).rotation.z=s*.19;
- }else if(i%2){
- for(let k of [-3.1,3.1])cyl(detail,-s*.26,1.89,k,.235,3.8,wall);
- for(let k=0;k<4;k++)box(detail,-s*.3,1+k*.59,0,.16,.12,4.52,edge)
- }else for(let j=0;j<3;j++){
- box(detail,-s*.7,4.8+j*2.9,0,1.45,.18,6.2,wall);
- for(let k=0;k<13;k++)box(detail,-s*1.35,5.25+j*2.9,-3+k*.5,.07,.87,.08,ink);
- box(detail,-s*1.35,5.68+j*2.9,0,.06,.07,6.1,ink)
- }
- bake(detail)
- }else if(region===1){container(p,x,z,4,3.1,8.97,i%2?red:steel);if(i%2)box(p,x,4.57,z,4,2.9,8.86,steel)}
- else{box(p,x,1.52,z,4,3.07,9,wall);box(p,x,3.11,z,4.2,.23,9,snow);if(i%3===0)box(p,x,4,z,4,5,4,wall)}
- if(i%2)streetLamp(p,s*22.2,z,-s)
- }
- box(p,0,2,30*s,49,4,1,wall);
- for(let j=-3;j<=3;j++)cyl(p,j*7,4.2,30*s,.071,1.6,ink);
- for(let j=0;j<3;j++)box(p,0,4.05+j*.44,30*s,48,.019,.019,ink)
- }
+ if(mini==='squad'){buildSquadArena(p);rainDetail();trajectory();bake(p);return}
+ if(!mini||isChallenge()){districtScenery(p);districtDetails(p)}
  for(let j=0;j<9;j++)for(let i=0;i<9;i++){
  const a=rows[j][i],x=(i-4)*5,z=(j-4)*5;
  if(a==='#'){
- const height=region===0?4.1+r()*4:3.05;
+ const height=region===0?5.8+r()*5:3.05;
  if(region===1)container(p,x,z,4.45,height,4.2,r()>.5?red:steel);
  else{
- box(p,x,height/2,z,4.45,height,4.2,wall);box(p,x,height+.1,z,4.63,.24,4.42,region===2?snow:gunmetal);
+ box(p,x,height/2,z,4.45,height,4.2,masonry((i+j+ch)%6));box(p,x,height+.1,z,4.63,.24,4.42,region===2?snow:gunmetal);
  box(p,x,1.33,z+2.106,1.84,2.64,.036,steel);
  box(p,x,2.73,z+2.16,1.13,.09,.19,lit(0xffdfa1));glow(p,x,2.75,z+2.3,2.5,0xffb674);
- if(height>5)for(let s of [-1,1])box(p,x+s*1.13,4.2,z+2.12,1.2,1.57,.045,0x264251);
+ if(height>5)for(let s of [-1,1])shopWindow(p,x+s*1.1,4.2,z+2.12,1.22,i+j+s);
+ box(p,x,2.96,z+2.48,4.59,.18,.89,0x343b3c);
+ label(p,['DINER','BELL','WARDEN','RIVERSIDE','HOTEL','DOCKS'][(ch+i+j*2)%6],x,2.72,z+2.922,3.4,.51,'#ffc57d','#392424');
  }
  addObstacle(x,z,4.45,4.2,height)
  }else if(a==='c'){
@@ -308,13 +295,13 @@ function arena(){
  cyl(o,0,.61,0,.376,.156,0xe29d3b);
  barrels.push({x,z,o,alive:true})
  }else if(a==='+'){supply(x,z)}
- else if(a==='p'&&(ch>0||j<7||i>5))spawnGuard(x,z,false)
+ else if(a==='p'&&mini!=='siege'&&(ch>0||j<7||i>5))spawnGuard(x,z,false)
  }
  if(type==='K')spawnGuard(0,-24,true);
  supply(-17,25);
  const gate=type==='E'?'TRAM':type==='F'?'DETENTION':'NORTH';
- box(p,0,1.94,-29.4,8,3.85,.21,steel);label(p,gate,0,3.61,-29.22,5.6,.88);
- for(let x of [-4,4]){box(p,x,2,-29.2,.16,4,.2,lit(0xff8933));glow(p,x,3,-29,3.5,0xff7222)}
+ box(p,0,1.94,-77.4,8,3.85,.21,steel);label(p,gate,0,3.61,-77.22,5.6,.88);
+ for(let x of [-4,4]){box(p,x,2,-77.2,.16,4,.2,lit(0xff8933));glow(p,x,3,-77,3.5,0xff7222)}
  for(let {x,z,y=0} of actorRoutePoints()){
  const o=group(stage,x,0,z);box(o,0,.6,0,1.1,1.21,.77,gunmetal);
  box(o,0,1.23,0,1.18,.108,.83,ink);
@@ -334,7 +321,7 @@ function arena(){
  glow(o,0,1.7,.3,2.52,0xff8539);o.position.y=y;nodes.push({x,z,y,o})
  }
  if(!mini)placeArchive();
- decorateMission();rainDetail();syncFlags();
+ decorateMission();rainDetail();syncFlags();if(isChallenge())challengeSetup();else actionSetup();
  if(ch===17&&!special.final){
  const tram=group(p,0,0,-29);
  box(tram,0,1.42,0,6.42,2.7,1.1,0x985434);
@@ -344,7 +331,7 @@ function arena(){
  }
  if(type==='F'||type==='E')daughter=lena(stage,0,type==='F'?-26:27);
  if(type==='F')daughter.rotation.y=pi;
- label(p,area.toUpperCase(),0,3.56,29.35,9,.93).rotation.y=pi;
+ label(p,area.toUpperCase(),0,3.56,76.4,9,.93).rotation.y=pi;
  for(let i=0;i<130;i++){
  let x=(r()-.5)*43,z=(r()-.5)*56;
  box(p,x,.027,z,.06+r()*.26,.027,.08+r()*.37,i%2?0x454745:0x877e66).rotation.y=r()*pi

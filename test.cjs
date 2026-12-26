@@ -1,10 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=f=>fs.readFileSync(f+'.js','utf8');
-for(const f of ['art','campaign','world','game','combat','locale','effects','gear','controls','profiles','missions','qa-browser'])new vm.Script(read(f),{filename:f+'.js'});
+for(const f of ['weapons','squad-map','online-config','online','squad-play','art','campaign','arsenal','districts','landscape','portraits','story','action','challenge','world','game','combat','locale','effects','gear','controls','profiles','missions','qa-browser'])new vm.Script(read(f),{filename:f+'.js'});
 const data=read('campaign'),combat=read('combat'),game=read('game');
 const movement=combat.slice(combat.indexOf('function intersect'),combat.indexOf('function spawnGuard'));
 const logic=game.slice(game.indexOf('const rules='),game.indexOf('function endMission'));
-const source=[read('vendor/three.min'),data,movement,logic,`
+const source=[read('vendor/three.min'),read('weapons'),data,movement,logic,`
 const V=(...a)=>new THREE.Vector3(...a),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 assert.equal(THREE.REVISION,'170');
 let solids=[],smoke=[],nodes,guards=[],phase,mission,hold=0;
@@ -43,7 +43,32 @@ assert.equal(openLine(V(0,1.6,-3),V(0,1.6,3)),true);
 smoke=[{x:0,z:0,radius:3}];
 assert.equal(openLine(V(0,1.6,-3),V(0,1.6,3),true),false);
 assert.equal(openLine(V(0,1.6,-3),V(0,1.6,3),false),true);
-assert.equal(weapons.length,5);
-console.log('PASS',routes,'operations,',layouts.size,'layouts,',types.size,'mission types,',coords,'reachable points, movement, cover and smoke');
+// Compare the spatial index with a complete wall scan near cell borders,
+// over low cover, across roofs and when a door changes state.
+solids=[
+ {x:-8.1,z:-8.01,w:.18,d:4,h:3},
+ {x:4,z:0,w:1,d:2,h:1.28},
+ {x:7.99,z:4,w:9,d:5,h:5,bottom:3.88,roof:true}
+];
+let sample=0;
+for(const h of [3,0]){
+ solids[0].h=h;
+ for(let i=0;i<320;i++){
+  const o=V(Math.sin(i)*17,1.65,Math.cos(i*.32)*15);
+  const dir=V(Math.sin(i*.89),(i%7-3)*.17,Math.cos(i*.89)).normalize();
+  const maxLen=[.4,2.1,4,4.01,70,220][i%6];
+  let nearest=dir.y<0?Math.min(maxLen,-o.y/dir.y):maxLen;
+  for(const b of solids)if(b.h>0)nearest=Math.min(nearest,intersect(o,dir,b.x,b.z,b.w,b.d,b.bottom||0,b.h));
+  assert.equal(rayWalls(o,dir,maxLen),nearest);
+  const radius=[.36,1.1,4,4.5][i%4];
+  assert.equal(blocked(o.x,o.z,radius),solids.some(b=>!b.roof&&b.h>0&&Math.abs(o.x-b.x)<b.w+radius&&Math.abs(o.z-b.z)<b.d+radius));
+  sample++
+ }
+}
+assert.equal(blocked(-8.1,-8.01),false);
+solids.push({x:-8.1,z:-8.01,w:.5,d:1,h:2.5});
+assert.equal(blocked(-8.1,-8.01),true);
+assert.equal(weapons.length,20);
+console.log('PASS',routes,'operations,',layouts.size,'layouts,',types.size,'mission types,',coords,'reachable base points, movement, cover, smoke and',sample,'collision comparisons');
 `].join('\n');
 try{vm.runInNewContext(source,{assert,console},{timeout:90000})}catch(e){console.error(e.message,e.stack.split('\n').slice(-9).join('\n'));process.exitCode=1}

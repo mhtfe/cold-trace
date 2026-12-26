@@ -2,7 +2,7 @@
 // Each five-operation chapter has an authored route. Digits select lane diagrams, letters set mission rules.
 const campaign=[
 ['Wrong Number','Old Quarter','23:47','I10 S25 D38 R41 H63',
- 'Colonel Elias Ward retired six years ago. Tonight his daughter Lena, a sound editor, called from the back of a moving van. She got out three words before the line went dead. “Dad. Count backwards.”',
+ 'Six years after Colonel Elias Ward retired, the private army Rook took his daughter Lena. A sound editor, she called from the back of their van. Her last words before the line went dead were “Dad. Count backwards.”',
  'Trace her phone|Cut the alley lights|Break the signal jammer|Open the witness shelter|Restore the emergency line',
  'Ward|She used to say that when she was afraid of thunder. Count back from the lightning.',
  'Witness|Black vans. White rook on the doors. The girl left something in the gutter.',
@@ -129,14 +129,6 @@ function route(ch,step){
  const rows=[...belts[b],...belts[(a+b+step)%10].map(flip),...belts[a]].map(s=>ch%2?flip(s):s);
  return {ch,step,type,rows,region:Math.floor(ch/6),name:entry[0],area:entry[1],time:entry[2],goal:entry[5].split('|')[step],line:entry[6+Math.floor(step/2)],side:a%2?1:-1}
 }
-const weapons=[
- {name:'AR-36  /  CARBINE',mag:30,res:150,delay:.102,damage:34,reload:1.75,zoom:45,spread:.017},
- {name:'S9  /  SUPPRESSED',mag:14,res:84,delay:.23,damage:53,reload:1.35,zoom:49,spread:.011},
- {name:'M12  /  BREACHER',mag:7,res:49,delay:.77,damage:23,reload:2.1,zoom:54,spread:.063},
- {name:'VX  /  MARKSMAN',mag:8,res:48,delay:.84,damage:123,reload:2.25,zoom:18,spread:.004},
- {name:'MK-8  /  SUPPORT',mag:65,res:195,delay:.074,damage:30,reload:3.05,zoom:48,spread:.022}
-];
-
 // Separate objective choreography from the collision map. Each entry is one planned set of waypoints.
 const itineraries=[
  [[-15,15],[15,-5],[-10,-15]], [[20,5],[-10,-10]], [[-10,15],[0,0],[20,-10]],

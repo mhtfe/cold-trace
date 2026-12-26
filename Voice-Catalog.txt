@@ -1,5 +1,7 @@
-﻿Cold Trace   /   Voice catalog   /   2.0
+﻿Cold Trace   /   Voice catalog   /   3.0
 فهرست ضبط دیالوگ‌ها به فارسی و انگلیسی  •  حاوی جزئیات داستان و پایان آن
+
+این فهرست شامل ۷۸ پیام رادیویی و بایگانی است. ۲۰ صحنهٔ سه‌بعدی زیرنویس جداگانه دارند.
 
 در «تنظیمات» بخش «صدا» را باز کن و در «کتابخانهٔ صدا» گزینهٔ «فایل‌های دیالوگ» را بزن.
 برای هر ردیف فقط یک ضبط مجازِ فارسی یا انگلیسی را با نام ستون اول انتخاب کن. نام پایه باید دقیقاً یکسان باشد.
@@ -7,6 +9,7 @@
 گزینهٔ صدای انگلیسی شخصیت‌ها باید روشن بماند. اگر فایلی نباشد، مرورگر در صورت پشتیبانی متن انگلیسی را می‌خواند.
 برای هر فایل سقف ۴۰ میلیون بایت است. پس از بارگذاری دوبارهٔ صفحه باید فایل‌ها را مجدداً انتخاب کنی.
 
+The catalog covers 78 radio and archive lines. The 20 in-engine scenes use separate subtitles.
 Choose Settings → Sound → Audio library → Voice files. Keep character voices enabled.
 Load one authorized recording per row. WAV is an example. Match each basename exactly, with a browser-supported extension.
 Choose one language per clip. Switching the menu language changes subtitles. Reloading the game clears imported audio.

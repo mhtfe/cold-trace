@@ -49,6 +49,7 @@ function journal(){
  })
 }
 const icons={
+ team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M15 5a3 3 0 0 1 0 6m2 2c4 1 5 4 5 8"/>',
  play:'<path fill="currentColor" d="M5 3l15 9-15 9z"/>',
  book:'<path d="M2 5l9 1v15l-9-2zm20 0-9 1v15l9-2z"/>',
  gear:'<circle cx="12" cy="12" r="4"/><path d="M10 2h4l1 3 3 1 3 0 1 4-2 2 2 3-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-3-2-2 1-4 3 0 3-1z"/>',
@@ -68,9 +69,12 @@ function resize(){
 window.addEventListener('resize',resize);
 
 function home(){
+ if(mini==='squad')squadDisconnect();
+ $('squadHud').hidden=$('teamTags').hidden=true;
+ finishScene();
  if(special.phone)special.phone.removeFromParent();
  endLayers();mode='home';mini='';kitReturn=null;closePanel();$('hud').hidden=true;$('home').hidden=false;
- audio?.suspend();stopSpeech();menuScene();resize();navigation()
+ audio?.suspend();stopSpeech();menuScene();dressWard();resize();navigation()
 }
 function navigation(){
  applyUI();
@@ -79,7 +83,9 @@ function navigation(){
  $('language').textContent=L('فارسی','English');$('language').onclick=setLanguage;
  $('nav').replaceChildren(
  button(save.started?L('Continue','ادامهٔ داستان'):L('Start campaign','شروع داستان'),()=>brief(save.index,true),true,'play','ENTER'),
+ button(L('Online co-op','بازی آنلاین'),()=>squadMenu(),false,'team','2–4'),
  button(L('Class demo','اجرای کلاسی'),()=>practice('demo'),false,'play'),
+ button(L('Challenges','چالش‌ها'),challengeMenu,false,'play'),
  button(L('Chapters & clues','فصل‌ها و سرنخ‌ها'),chapters,false,'book'),
  button(L('Armory & range','تجهیزات و میدان تمرین'),workbench,false,'gear'),
  button(L('Save profiles','پرونده‌های ذخیره'),profiles,false,'book'),
@@ -117,6 +123,7 @@ function release(){
 }
 
 function pauseMenu(){
+ if(mini==='squad')return squadPause();
  const training=!!mini;
  panel(L('OPERATION ','عملیات ')+digits(mission.step+1)+'/5  • '+tr(mission.area),L('Paused','توقف'),
  '<p>'+(training?L('Practice is separate from the campaign.','تمرین از داستان اصلی جداست.'):instructions(mission))+'</p><div class="meta">'+saveStatus()+'</div>',
@@ -145,17 +152,21 @@ window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 function start(index,cont=false){
+ finishScene();
  if(special.phone)special.phone.removeFromParent();
  stopSpeech();window.speechSynthesis?.resume();
  mode='play';$('hud').hidden=false;$('home').hidden=true;closePanel();initSound();lockMouse();
  const ch=Math.floor(index/5);mission=route(ch,index%5);
- kit=kitReturn||save.kit;
+ kit=mini==='squad'?'none':kitReturn||save.kit;
  if(!mini){if(!cont||save.index!==index)save.cp=null;save.index=index;save.started=true;commit()}
  archive=null;configure();resetActor();planScene();arena();resize();
  if(cont&&!mini)restore(save.cp);
  camera.fov=settings.fov;camera.position.copy(eye());
  movement(0);atmosphere(0,seconds);hud();
- if(special.opening&&cont&&save.cp){special.opening=false;special.phone.visible=special.glass.visible=special.van.visible=false}
+ if(mini==='squad'){last=performance.now();return}
+ if(special.opening&&cont&&save.cp&&phase>0){special.opening=false;special.phone.visible=special.glass.visible=special.van.visible=false;if(special.tapeDrop)special.tapeDrop.visible=false}
+ if(!mini&&mission.step===0&&!(cont&&save.cp))startScene(ch);
+ if(movie){last=performance.now();return}
  if(special.opening)radio('Lena|Dad. Count backwards.');
  else if(!mini&&mission.step%2===0&&mission.type!=='I'&&mission.type!=='F')radio(mission.line);
  else tell(mini?L('RANGE • ESC TO LEAVE','میدان تمرین • خروج با Esc'):tr(mission.area)+' / '+mission.time,3);
@@ -164,28 +175,33 @@ function start(index,cont=false){
 const rules={
  I:'Search three amber terminals in order. Each contains a fragment of evidence. Follow the signal to the north exit.',
  S:'Override both security relays. Reach the second within 32 seconds to prevent reinforcements.',
- D:'Shoot the three marked dishes in sequence. For a quiet approach, hold E to switch them off by hand.',
+ D:'Shoot the three marked dishes in any order. For a quiet approach, tap E to switch them off.',
  R:'Unlock the three detention controls. Released civilians can escape through the service tunnel.',
  B:'Plant charges on both locks. Back away before each explosion.',
- H:'Link both relays and defend the second one for 35 seconds. Stay within eight meters to maintain the link.',
+ H:'Link both relays and defend the second one for 24 seconds. Stay within eight meters to maintain the link.',
  K:'Disable the security relay and eliminate the marked commander before extracting.',
  F:'Unlock both security panels and find Lena at the north gate.',
- E:'Escort Lena to both consoles and the north exit. Wait for her to catch up at each stop.'
+ E:'Escort Lena to both consoles and the marked exit. Wait for her to catch up at each stop.'
 };
 
 function instructions(m){
  const i=m.ch*5+m.step;
+ if(i===0)return L('Sprint after the black van. Retrieve Lena’s recorder, find the witness at Ninth Café, then break the roadblock.','دنبال وانت سیاه بدو. ضبط لنا را بردار، شاهد را در کافهٔ نهم پیدا کن و راه‌بند را بشکن.');
+ if(m.type==='I'&&i!==49)return L('Intercept the courier by catching him or recovering his tape. Inspect the document inside the marked building and follow the trail out.','به پیک برس یا نوارش را بردار. مدرک داخل ساختمان را بررسی کن و مسیر فرار را دنبال کن.');
+ if(i===49)return L('Stop the courier, then inspect the file. Align the two tracks on the master reel.','پیک را متوقف کن، پرونده را بررسی کن و دو کانال نوار اصلی را هم‌زمان کن.');
  if(i===1)return L('Hotel • Take the west keycard or cut lobby power with '+keyText('KeyL')+'. Use the front stairs or east ladder to reach the roof.','هتل • کارت را در غرب پیدا کن یا جلوی لابی برق را با کلید '+keyText('KeyL')+' قطع کن. پله‌های جلوی هتل و نردبان شرقی به پشت‌بام می‌رسند.');
  if(i===35)return L('Use the south stairs to reach the crane platform. Dock the clinic at the bottom of its twelve-second cycle.','از پله‌های جنوبی سکو به کنترل جرثقیل برس. درمانگاه را در پایین چرخهٔ دوازده‌ثانیه‌ای متوقف کن.');
  if(i===88)return L('Hold the first gate open for Lena while she connects the power. Use the south stairs with her to reach the upper console.','در اول را برای لنا باز نگه دار تا برق را وصل کند. بعد با هم از پله‌های جنوبی به پایانهٔ بالای سکو برسید.');
- return L(rules[m.type].replace('hold E','hold '+keyText('KeyE')),({I:'سه پایانه را بررسی کن و به خروجی شمالی برو.',S:'دو رله را خاموش کن. اگر بیش از ۳۲ ثانیه طول بکشد، نیروی کمکی می‌رسد.',D:'سه بشقاب را به ترتیب هدف بگیر یا از نزدیک بی‌صدا خاموششان کن.',R:'سه قفل بازداشتگاه را آزاد کن.',B:'روی دو قفل خرج بگذار و پیش از انفجار دور شو.',H:'رله‌ها را وصل کن و ۳۵ ثانیه در شعاع هشت متری دومی بمان.',K:'رله را قطع کن و فرمانده را شکست بده.',F:'هر دو قفل را باز کن و در دروازهٔ شمالی به لنا برس.',E:'لنا را به هر دو تابلو و سپس خروجی شمالی برسان. در هر ایستگاه منتظرش بمان.'})[m.type])
+ return L(rules[m.type].replace('tap E','tap '+keyText('KeyE')),({I:'سه پایانه را بررسی کن و به خروجی شمالی برو.',S:'دو رله را خاموش کن. اگر بیش از ۳۲ ثانیه طول بکشد، نیروی کمکی می‌رسد.',D:'سه بشقاب را به هر ترتیبی هدف بگیر یا از نزدیک بی‌صدا خاموششان کن.',R:'سه قفل بازداشتگاه را آزاد کن یا به قفل‌های نارنجی شلیک کن.',B:'روی دو قفل خرج بگذار یا از نارنجک استفاده کن و پیش از انفجار دور شو.',H:'رله‌ها را وصل کن و ۲۴ ثانیه در شعاع هشت متری دومی بمان.',K:'رله را قطع کن و فرمانده را شکست بده.',F:'هر دو قفل را باز کن و در دروازهٔ شمالی به لنا برس.',E:'لنا را به هر دو تابلو و سپس خروجی مشخص‌شده برسان. در هر ایستگاه منتظرش بمان.'})[m.type])
 }
 const verbs={I:'READ',S:'OVERRIDE',D:'DISABLE',R:'UNLOCK',B:'PLANT CHARGE',H:'LINK',K:'DISARM',F:'UNLOCK',E:'CONNECT'};
 function objective(){
+ if(typeof isChallenge==='function'&&isChallenge())return challengeTarget();
  if(phase<nodes.length)return nodes[phase];
  const boss=guards.find(g=>g.boss&&!g.dead);
  if(boss)return boss;
  if(mission.type==='H'&&hold>0)return nodes[1];
+ if(typeof special!=='undefined'&&special.district)return special.district.exit;
  return {x:0,z:-26,exit:true}
 }
 function finishNode(manual=false){
@@ -193,23 +209,25 @@ function finishNode(manual=false){
  n.o.visible=false;phase++;progress=0;
  sound(630,.29,.2,false,960);
  if(mission.type==='D'&&!manual)blast(n.x,1,n.z);
- if(mission.type==='B'){
+ if(mission.type==='B'&&!special.blastEntry){
  const m=box(fx,n.x,.4,n.z,.41,.38,.28,lit(0xff3721));
  bombs.push({m,v:V(),t:3,fog:false});tell(L('CHARGE SET • MOVE AWAY','خرج نصب شد • دور شو'),3)
  }else tell(phase<nodes.length?L('SIGNAL FOUND','سیگنال پیدا شد')+'   '+phase+'/'+nodes.length:L('LINK COMPLETE','اتصال کامل شد'));
- if(!mini&&mission.type==='I'&&phase===nodes.length)radio(mission.line);
+ if(!mini&&special.i!==0&&mission.type==='I'&&phase===nodes.length)radio(mission.line);
  if(mission.type==='F'&&phase===nodes.length)radio(mission.line);
  if(mission.type==='S'&&phase===1){alarmTime=32;tell(L('REACH THE SECOND RELAY','به رلهٔ دوم برس'),3)}
  if(mission.type==='S'&&phase===2)alarmTime=0;
- if(phase===2&&mission.type==='H'){hold=35;activated=true}
+ if(phase===2&&mission.type==='H'){hold=24;activated=true}
  if(special.gate){special.crossing=false;syncFlags()}
  if(special.hotel&&phase===1){special.flags.dark=true;special.flags.open=true;syncFlags()}
+ onAction(n);
  special.pendingSave=mission.type==='B'?3.4:.38
 }
 
 function objectives(dt){
  const m=mission,s=special;
  updateArchive();missionTick(dt);
+ if(isChallenge())return challengeTick(dt);
  if(s.ride){ride(dt);return}
  if(s.pendingSave>0&&!vault&&(s.pendingSave-=dt)<=0)checkpoint();
  if(mini==='range'||mini==='reward'){
@@ -228,13 +246,14 @@ function objectives(dt){
  for(let x of [-10,10])spawnGuard(x,-24,false);
  noiseAt(player.x,player.z,85)
  }}
+ if(actionTick(dt))return;
  if(m.type==='E')companion(dt);
  const n=objective(),range=dist(player,n);let text='';
  if(activated&&hold>0){
  if(range<8){
  const old=hold;hold=Math.max(0,hold-dt);
  if(hold>0&&Math.ceil(old/9)!==Math.ceil(hold/9)){
- const g=spawnGuard(0,rng()>.5?-24:24,false);g.last={x:player.x,z:player.z};g.search=18;g.detect=1
+ reinforce(n,settings.difficulty===2?3:2)
  }
  text=L('DEFEND LINK ','حفظ ارتباط ')+digits(Math.ceil(hold))+L('s',' ثانیه')
  }else text=L('RETURN TO RELAY','به رله برگرد')
@@ -246,9 +265,12 @@ function objectives(dt){
  else{
  const gate=s.gate&&!phase;
  const action=gate?L('HOLD THE GATE FOR LENA','در را برای لنا باز نگه دار'):n.exit?(m.type==='F'?L('RESCUE LENA','نجات لنا'):L('EXTRACT','خروج')):L(verbs[m.type],({I:'بررسی',S:'کنترل',D:'قطع',R:'باز کردن',B:'نصب',H:'اتصال',K:'غیرفعال‌سازی',F:'آزادسازی',E:'همکاری'})[m.type]);
- progress=keys.KeyE?progress+dt/(n.exit?.62:gate?3.2:m.type==='H'?2.9:m.type==='E'?2.2:1.26):0;
+ const automatic=autoAction(n);
+ const duration=gate?3.2:m.type==='E'?.68:.12;
+ progress=automatic||keys.KeyE?progress+dt/duration:0;
+ if(!automatic&&!gate&&!mini&&keys.KeyE)progress=1;
  if(gate&&daughter.position.z>12.75)progress=Math.min(.91,progress);
- text=tag('KeyE')+' '+(settings.toggleUse?'':L('HOLD • ','نگه دار • '))+action+(progress?'   '+digits(Math.floor(progress*100))+'%':'');
+ text=(automatic?'':tag('KeyE')+' ')+(gate&&!settings.toggleUse?L('HOLD • ','نگه دار • '):'')+action+(progress?'   '+digits(Math.min(100,Math.floor(progress*100)))+'%':'');
  if(progress>=1){
  progress=0;keys.KeyE=false;
  if(n.exit){if(s.final)beginRide();else endMission(true);return}
@@ -258,10 +280,12 @@ function objectives(dt){
  }else{
  progress=0;if(guards.some(g=>!g.dead&&!g.boss&&g.detect<1&&dist(player,g)<2.05))text=tag('KeyV')+L(' SILENT TAKEDOWN',' از پا درآوردن')
  }
+ if(!text&&!n.exit&&range>3.1&&score.elapsed>3)text=actionHint();
  $('prompt').innerHTML=text
 }
 function endMission(won){
  if(mode!=='play')return;
+ if(isChallenge())return challengeResult(won);
  mode=won?'complete':'failed';release();stopSpeech();
  const i=mission.ch*5+mission.step;
  if(!won){
@@ -299,10 +323,12 @@ const feedback={
 function html(id,v){const el=$(id);if(el.innerHTML!==v)el.innerHTML=v}
 function hud(){
  const n=objective(),p=player,w=weapons[selected],a=ammo[selected],m=mission;
+ const loot=nearestLoot();
+ $('loot').innerHTML=loot?tag('KeyT')+' '+L('Take ','برداشتن ')+weaponName(loot.weapon):'';
  $('map').hidden=!keys.Tab;
  if(keys.Tab)drawMap(n);
  if(keys.Tab&&settings.toggleMap)shooting=false;
- const goal=n.exit?(m.type==='F'?L('Rescue Lena','نجات لنا'):L('Reach extraction','به خروجی برس')):tr(m.goal);
+ const goal=currentTask(n)||(n.exit?(m.type==='F'?L('Rescue Lena','نجات لنا'):L('Reach extraction','به خروجی برس')):tr(m.goal));
  const training=mini==='range'||mini==='reward';
  html('mission','<small>'+L('CH ','فصل ')+digits(pad(m.ch+1))+' / '+tr(m.area)+'  ·  '+digits(m.step+1)+'/5</small><br>'+(training?L('Practice • shoot the targets','تمرین • به سیبل‌ها شلیک کن'):goal+(n.exit?'':' <b>'+digits(phase)+'/'+digits(nodes.length)+'</b>'))+(alarmTime>0?'<br>'+L('ALARM IN ','هشدار تا ')+digits(Math.ceil(alarmTime))+'s':''));
  const bearing=(Math.round(-p.yaw*180/pi)%360+360)%360;
@@ -316,24 +342,31 @@ function hud(){
  $('caption').hidden=captionTime<=0||!settings.captions;
  $('saved').textContent=saveLabel>0&&!mini?saveStatus():'';
  $('side').innerHTML=special.side?'☆ '+sideName()+' • '+digits(Math.ceil(dist(player,special.side)))+L(' m',' متر')+(dist(player,special.side)<2.5?' '+tag('KeyE'):''):'';
- const v=V(n.x,(n.y||0)+(n.boss?2.36:2.22),n.z).project(camera);
+ const followVan=special.i===0&&!mini&&special.opening&&!phase&&score.elapsed<6.52;
+ const place=followVan?special.van.position:n;
+ const v=V(place.x,(place.y||0)+(n.boss?2.36:2.22),place.z).project(camera);
  const target=$('target'),behind=v.z>1||v.z< -1;
  target.hidden=!!(training||special.ride);
  target.style.left=(behind?(v.x>0?6:94):clamp(50+v.x*50,6,94))+'%';
  target.style.top=(behind?52:clamp(50-v.y*50,22,78))+'%';
- const marker=n.exit?(m.type==='F'?'✚':'➜'):n.boss?'⊕':hold>0?'⬡':({I:'▤',S:'ϟ',D:'✷',R:'✚',B:'✷',H:'⬡',K:'⊕',F:'✚',E:'⚙'})[m.type];
+ const marker=special.i===0&&!mini&&phase===2?'✷':n.exit?(m.type==='F'?'✚':'➜'):n.boss?'⊕':hold>0?'⬡':({I:'▤',S:'ϟ',D:'✷',R:'✚',B:'✷',H:'⬡',K:'⊕',F:'✚',E:'⚙'})[m.type];
  target.dataset.symbol=marker;
- target.textContent=(behind?L('TURN ','برگرد '):'')+((n.y||0)>p.y+2?'↑ ':(n.y||0)<p.y-2?'↓ ':'')+digits(Math.ceil(dist(player,n)))+L(' M',' متر');
+ target.textContent=(behind?L('TURN ','برگرد '):'')+((n.y||0)>p.y+2?'↑ ':(n.y||0)<p.y-2?'↓ ':'')+digits(Math.ceil(dist(player,place)))+L(' M',' متر');
+ if(isChallenge())challengeHud();
+ if(mini==='squad')squadHud();
  preview()
 }
 function tick(dt){
+ if(movie){playScene(dt);return}
  ambience(dt);
  score.elapsed+=dt;messageTime-=dt;voiceTime-=dt;captionTime-=dt;saveLabel-=dt;hurt=Math.max(0,hurt-dt*1.5);hit-=dt;noiseTime-=dt;runSpeech();
  movement(dt);updateFX(dt);
+ if(mini==='squad'){squadTick(dt);hud();displayWorld(dt);return}
  if(mode==='play'&&special.ride<=4)enemies(dt);
  if(mode==='play'){objectives(dt);if(mode==='play'){hud();displayWorld(dt)}}
 }
 function draw(){
+ if(movie){renderScene();return}
  renderer.info.autoReset=false;renderer.info.reset();renderer.autoClear=true;
  if(mode!=='home')wetRoad();
  renderer.render(scene,camera);
@@ -354,60 +387,77 @@ function frame(now){
 }
 
 function drawMap(target){
+ const scale=mini==='squad'?7:special.district?3.5:9.2;
  const c=$('map').getContext('2d');
  c.fillStyle='#081217';c.fillRect(0,0,520,640);c.save();c.translate(260,314);
  c.strokeStyle='#25333a';c.lineWidth=1;
  for(let i=-6;i<=6;i++){
  c.beginPath();c.moveTo(i*46,-269);c.lineTo(i*46,269);c.moveTo(-211,i*46);c.lineTo(211,i*46);c.stroke()
  }
- c.lineWidth=2;c.strokeStyle='#78949a';c.strokeRect(-211,-269,422,538);
+ c.lineWidth=2;c.strokeStyle='#78949a';c.strokeRect(-224,-269,448,538);
  if(special.hotel){
- c.fillStyle='#be9043';c.fillRect(-69,28,28,64);c.fillRect(70,28,8,12);
+ c.fillStyle='#be9043';c.fillRect(-7.5*scale,3*scale,3*scale,7*scale);c.fillRect(7.5*scale,3*scale,scale,scale);
  }
  for(let o of solids){
  if(mapLevel===1&&!o.roof||mapLevel!==1&&o.roof||o.h===0)continue;
  c.fillStyle=o.h<1.6?'#514c40':o.h<2.5?'#5c6872':'#324652';
- c.fillRect((o.x-o.w)*9.2,(o.z-o.d)*9.2,o.w*18.4,o.d*18.4)
+ c.fillRect((o.x-o.w)*scale,(o.z-o.d)*scale,o.w*(2*scale),o.d*(2*scale))
  }
  function dot(o,color,size=5){
  c.fillStyle=color;c.beginPath();
- if(size===6)c.rect(o.x*9.2-size,o.z*9.2-size,size*2,size*2);
- else if(size===5){c.moveTo(o.x*9.2,o.z*9.2-7);c.lineTo(o.x*9.2+6,o.z*9.2+5);c.lineTo(o.x*9.2-6,o.z*9.2+5)}
- else c.arc(o.x*9.2,o.z*9.2,size,0,pi*2);
+ if(size===6)c.rect(o.x*scale-size,o.z*scale-size,size*2,size*2);
+ else if(size===5){c.moveTo(o.x*scale,o.z*scale-7);c.lineTo(o.x*scale+6,o.z*scale+5);c.lineTo(o.x*scale-6,o.z*scale+5)}
+ else c.arc(o.x*scale,o.z*scale,size,0,pi*2);
  c.fill()
  }
  const here=o=>Number((o.y||0)>2)===(mapLevel||0);
  c.font='bold 14px Tahoma';c.fillStyle='#ffde8a';
- if(special.hotel){c.fillText(L('Stairs','پله'),-77,81);c.fillText(L('Ladder','نردبان'),60,63)}
+ if(special.hotel){c.fillText(L('Stairs','پله'),-13*scale,11*scale);c.fillText(L('Ladder','نردبان'),8*scale,8*scale)}
  if(special.deck){
  const {x,z}=special.deck;
- c.fillStyle='#c39855';c.fillRect(x*9.2-12,(z+2)*9.2,24,51);
- c.fillStyle='#ffedb9';c.fillText(L('Stairs','پله'),x*9.2+16,(z+5)*9.2)
+ c.fillStyle='#c39855';c.fillRect(x*scale-12,(z+2)*scale,24,51);
+ c.fillStyle='#ffedb9';c.fillText(L('Stairs','پله'),x*scale+16,(z+5)*scale)
+ }
+ if(special.district&&!mapLevel){
+ c.save();c.textAlign='center';c.font='bold 12px Tahoma';
+ for(const room of special.district.rooms){
+  const done=special.flags['room'+room.index],venue=venues[room.type];
+  c.fillStyle=done?'#7d8a93':'#9ce0d4';
+  c.fillText(L(venue[1],venue[2]),room.x*scale,room.z*scale+4,64)
+ }
+ if(archive&&special.flags.evidence)dot(archive,'#77caff',8);
+ for(const g of guards)if(g.loot&&!g.collected&&dist(player,g)<22)dot(g,'#6ec0ff',3);
+ c.restore()
  }
  for(let s of supplies)if(s.o.visible&&here(s))dot(s,'#71e6cc',6);
- for(let g of guards)if(!g.dead&&here(g)&&(save.tools.includes('decoder')||g.detect>=1||dist(g,player)<10&&openLine(eye(),V(g.x,g.y+1.52,g.z),true)))dot(g,settings.colors?'#ffcd35':'#fb5147');
+ for(let g of guards)if(!g.dead&&here(g)&&(special.flags.scan||save.tools.includes('decoder')||g.detect>=1||dist(g,player)<10&&openLine(eye(),V(g.x,g.y+1.52,g.z),true)))dot(g,settings.colors?'#ffcd35':'#fb5147');
  if(daughter){
- dot(daughter.position,'#fbed96',7);c.fillStyle='#fbed96';c.fillText(L('Lena','لنا'),daughter.position.x*9.2+9,daughter.position.z*9.2+12)
+ dot(daughter.position,'#fbed96',7);c.fillStyle='#fbed96';c.fillText(L('Lena','لنا'),daughter.position.x*scale+9,daughter.position.z*scale+12)
  }
- dot(target,settings.colors?'#5ea1ff':'#ff732d',11);dot(target,'#fff',3);
+ if(mini==='squad')squadMapIcons(c,scale,dot);
+ else dot(target,settings.colors?'#5ea1ff':'#ff732d',11);if(mini!=='squad')dot(target,'#fff',3);
  if(pin&&mapLevel===pin.level)dot(pin,'#b871ed',9);
- if(keys.Tab&&mapCursor){c.strokeStyle='#fff';c.strokeRect(mapCursor.x*9.2-6,mapCursor.z*9.2-6,12,12)}
+ if(keys.Tab&&mapCursor){c.strokeStyle='#fff';c.strokeRect(mapCursor.x*scale-6,mapCursor.z*scale-6,12,12)}
  c.textAlign='center';c.font='bold 21px Tahoma';c.fillStyle='#ffcd75';
- if(special.side&&here(special.side))c.fillText('★',special.side.x*9.2,special.side.z*9.2+7);
- if(!target.exit){c.fillStyle='#bcf3ce';c.fillText('➜ '+L('Exit','خروج'),0,-235)}
+ if(special.side&&here(special.side))c.fillText('★',special.side.x*scale,special.side.z*scale+7);
+ if(!target.exit&&special.district&&!isChallenge()){
+ const out=special.district.exit;
+ c.fillStyle='#bcf3ce';c.fillText('➜',out.x*scale,out.z*scale+6)
+ }
  c.textAlign='left';c.fillStyle='white';c.font='15px Tahoma';
- c.fillText((here(target)?'':mapLevel?'↓ ':'↑ ')+L('F','ط ')+digits((target.y||0)>2?1:0),target.x*9.2+11,target.z*9.2);
- if(special.meet){dot(special.meet,'#fef5cb',11);c.fillStyle='#fff';c.fillText(L('Meet','دیدار'),special.meet.x*9.2+13,special.meet.z*9.2)}
+ if(mini!=='squad')c.fillText((here(target)?'':mapLevel?'↓ ':'↑ ')+L('F','ط ')+digits((target.y||0)>2?1:0),target.x*scale+11,target.z*scale);
+ if(special.meet){dot(special.meet,'#fef5cb',11);c.fillStyle='#fff';c.fillText(L('Meet','دیدار'),special.meet.x*scale+13,special.meet.z*scale)}
  if(special.shortcut)dot(special.shortcut,'#99ffc9',9);
- c.translate(player.x*9.2,player.z*9.2);c.rotate(-player.yaw);
+ c.translate(player.x*scale,player.z*scale);c.rotate(-player.yaw);
  c.fillStyle='#d3f0ff28';c.beginPath();c.moveTo(0,0);c.lineTo(-67,-98);c.lineTo(67,-98);c.fill();
  c.fillStyle='white';c.beginPath();c.moveTo(0,-12);c.lineTo(8,9);c.lineTo(0,5);c.lineTo(-8,9);c.fill();c.restore();
  c.font='bold 17px Consolas, monospace';c.fillStyle='#e7e6dc';c.fillText(tr(mission.area)+'   /   '+pad(mission.ch+1),47,29);
 
  c.fillText('N ↑',442,29);c.fillText(keyText('KeyM')+'  '+L('Floor ','طبقه ')+digits(mapLevel||0),308,29);
+ if(mini==='squad'){c.fillStyle='#73efca';c.fillText(L('● SQUAD','● هم‌تیمی'),47,614);c.fillStyle='#ffb152';c.fillText(L('● PING','● نشان'),215,614);c.fillStyle='#ff8574';c.fillText(L('▲ HOSTILE','▲ دشمن'),355,614);return}
  c.fillStyle=settings.colors?'#9ccfff':'#ff944d';c.fillText(L('● OBJECTIVE','● هدف'),47,614);c.fillStyle='#71e6cc';c.fillText(L('■ SUPPLY','■ تدارکات'),205,614);c.fillStyle=settings.colors?'#ffcd35':'#fb6859';c.fillText(L('▲ CONTACT','▲ دشمن'),353,614)
 }
-home();draw();$('loading').hidden=true;requestAnimationFrame(frame);
+home();draw();$('loading').hidden=true;requestAnimationFrame(frame);squadInvite();
 function cluePhoto(cv){
  const id=+cv.dataset.clue,g=cv.getContext('2d'),has=save.files.includes(id),r=random(id+77);
  g.fillStyle=has?'#b9b59f':'#293239';g.fillRect(0,0,248,102);

@@ -155,11 +155,13 @@ function preview(){
 }
 function smokeMotion(s,dt){
  const wind=mission.region===1?1.14:.16;
- if(!blocked(s.x+wind*dt,s.z,.32))s.x+=wind*dt;
+ if(mini!=='squad'&&!blocked(s.x+wind*dt,s.z,.32))s.x+=wind*dt;
  s.g.position.x=s.x;s.g.scale.setScalar(s.radius/4.2);
+ // All puffs share the cloud's position and uniform scale in world space.
+ const center=V(s.x,1.4,s.z),pt=V();
  for(const child of s.g.children){
- const pt=child.getWorldPosition(V());
- child.visible=openLine(V(s.x,1.4,s.z),pt);
+ pt.copy(child.position).multiplyScalar(s.g.scale.x).add(s.g.position);
+ child.visible=openLine(center,pt);
  child.material.opacity=clamp(s.t,0,1)*.84
  }
 }
@@ -174,7 +176,9 @@ function explosionTail(point){
 }
 function animateCivilian(o,t){
  if(!o.userData.limbs)return;
- o.userData.limbs.forEach((g,i)=>g.rotation.x=Math.sin(t*8)*(i%2?.28:-.28))
+ o.userData.limbs.forEach((g,i)=>g.rotation.x=Math.sin(t*8)*(i%2?.38:-.38));
+ o.userData.arms?.forEach((a,i)=>a.rotation.x=Math.sin(t*8)*(i%2?-.31:.31));
+ if(o.userData.upper)o.userData.upper.position.y=1.035+.026*Math.abs(Math.sin(t*8))
 }
 function newFace(o,skin,woman=false){
  const f=group(o,0,woman?1.58:1.7,woman?-.082:-.14);
@@ -209,20 +213,21 @@ function displayWorld(dt){
  special.skyLight.intensity=mix(special.skyLight.intensity,(inside?(dark?.42:1.01):dark?.84:1.44)+mission.region*.22,dt*2);
  special.sunPower=mix(special.sunPower,inside?.36:1,dt*3);
  sun.intensity=[1.9,3.2,2.4][mission.region]*special.sunPower;
- if(mission.region===0)precip.visible=!inside;
+ precip.visible=mission.region!==1&&!inside;
  if(special.rings){
  special.rings.visible=!inside;
- for(let i=0;i<special.rings.count;i++){
+ if(!inside)for(let i=0;i<special.rings.count;i++){
  const age=(score.elapsed*.93+i*.064)%1,x=player.x+Math.sin(i*12.23)*8,z=player.z+Math.cos(i*13.1)*9;
- const f=inside||indoor({x,z})?0:age*.32;
- special.rings.setMatrixAt(i,new T.Matrix4().makeScale(f,.01,f).setPosition(x,.038,z))
+ const f=indoor({x,z})?0:age*.32;
+ special.rings.setMatrixAt(i,special.ringMatrix.makeScale(f,.01,f).setPosition(x,.038,z))
  }special.rings.instanceMatrix.needsUpdate=true
  }
  for(const g of guards){
  const range=dist(player,g);
  g.root.visible=range<62&&(range<8||Math.cos(relative(g))>-.58)&&(range<16||openLine(eye(),V(g.x,g.y+1.6,g.z)));
  const low=range>25*resolution;
- g.body.visible=!low;g.proxy.visible=low;
+ g.body.visible=!low;g.proxy.visible=low;g.carried.visible=!low&&!g.dead;
+ if(g.loot)g.loot.visible=!g.collected&&range<28;
  }
  for(const b of special.lods||[]){
  const range=dist(player,b);
@@ -233,6 +238,7 @@ function rainDetail(){
  special.skyLight=stage.children.find(o=>o.isHemisphereLight);special.sunPower=1;
  if(mission.region)return;
  const water=new T.TorusGeometry(1,.035,3,14);water.rotateX(pi/2);
+ special.ringMatrix=new T.Matrix4();
  const rings=new T.InstancedMesh(water,lit(0x7394a3),52);rings.frustumCulled=false;stage.add(rings);special.rings=rings;
  for(let x of [-9,-3,3,9])if(special.hotel)for(let j=0;j<4;j++){
  const stream=cyl(stage,x+j*.045,2.68,3.22,.006,.93+j*.13,lit(0x7996a7))

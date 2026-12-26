@@ -102,6 +102,12 @@ function bake(root){
  }
 }
 const ink=0x11161a,gunmetal=0x313a40,edge=0x60696c,nylon=0x38423e;
+const opticRim=new T.TorusGeometry(.051,.009,9,36);
+const sightLens=new T.CircleGeometry(.051,32);
+const opticTube=new T.CylinderGeometry(.052,.052,.079,32,1,true);
+const lensFinish=new T.MeshBasicMaterial({color:0x48a7ac,transparent:true,opacity:.135,side:T.DoubleSide});
+const sightSteel=new T.MeshStandardMaterial({color:0x363c42,roughness:.36,metalness:.43,bumpMap:steel.map,bumpScale:.0012,side:T.DoubleSide});
+for(const geo of [opticRim,sightLens,opticTube])assets.add(geo);
 function rifle(parent,id=0){
  const g=group(parent),pistol=id===1,long=id===3,pump=id===2,auto=id===4;
  const finish=pump?0x77523b:long?0x647262:auto?0x574b3e:gunmetal;
@@ -131,9 +137,16 @@ function rifle(parent,id=0){
  tube(.133,-.028,.051,.315,ink);for(let z of [-.19,.12])tube(.133,z,.063,.078,gunmetal);
  tube(.133,.161,.049,.004,0x163446);cyl(g,0,.19,-.028,.028,.052,edge)
  }else if(!pistol&&!pump){
- for(let side of [-1,1])box(g,side*.046,.124,-.012,.013,.087,.055,ink);
- box(g,0,.17,-.012,.105,.014,.055,gunmetal);box(g,0,.085,-.012,.096,.018,.068,ink);
- box(g,0,.128,-.012,.087,.07,.004,new T.MeshBasicMaterial({color:0x409999,transparent:true,opacity:.13}));
+ mesh(g,opticTube,sightSteel,0,.126,-.035,1,1,1).rotation.x=pi/2;
+ mesh(g,sightLens,lensFinish,0,.126,-.04,1,1,1);
+ for(const z of [.004,-.074])mesh(g,opticRim,ink,0,.126,z,1,1,1);
+ box(g,0,.073,-.03,.099,.026,.097,sightSteel);
+ cyl(g,.058,.126,-.021,.021,.025,sightSteel).rotation.z=pi/2;
+ cyl(g,0,.188,-.035,.018,.016,sightSteel);
+ for(let j=0;j<12;j++){
+  const a=pi*j/6;
+  box(g,.055*Math.sin(a),.126+.055*Math.cos(a),-.029,.006,.003,.035,0x151719).rotation.z=-a
+ }
  ball(g,0,.126,.002,.003,.003,.003,lit(0xff4626))
  }else{
  box(g,0,.085,end,.012,.038,.016,ink);box(g,0,.097,end+.009,.009,.009,.003,lit(0xff7735))
@@ -185,8 +198,9 @@ function soldier(parent,hero=false,boss=false){
   box(l,s*.035,-.44,-.086,.145,.154,.087,ink);box(l,s*.044,-.835,-.03,.168,.17,.275,ink);
   box(l,s*.079,-.26,.013,.152,.174,.198,cloth)
  }
- const gun=rifle(body,boss?4:0);gun.position.set(.103,1.356,-.355);gun.rotation.x=hero?-.89:.02;
+ const gun=hero?rifle(body,0):null;
  if(hero){
+  gun.position.set(.103,1.356,-.355);gun.rotation.x=-.89;
   box(body,0,1.23,.215,.48,.51,.19,armor);
   box(body,0,1.23,.315,.4,.43,.075,cloth);
   for(let j=0;j<5;j++)for(let i=-2;i<=2;i++)box(body,.073*i,1.05+j*.048,.367,.064,.033,.024,0x1d2424);
@@ -198,5 +212,5 @@ function soldier(parent,hero=false,boss=false){
   const slung=rifle(body,3);slung.position.set(.304,1.12,.315);slung.rotation.order='ZXY';slung.rotation.set(1.43,0,-.23,'ZXY')
  }
  bake(body);if(boss)root.scale.setScalar(1.13);
- return {root,body,legs}
+ return {root,body,legs,carried:gun}
 }

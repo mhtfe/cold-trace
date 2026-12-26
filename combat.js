@@ -4,7 +4,7 @@ let seconds=0,keys={},shooting=false,aiming=false,hurt=0,flash=0,hit=0,kick=0,wa
 let message='',messageTime=0,voiceTime=0,selected=0,reloading=0,ammo=[],activated=false,alerted=false,kit='none',score;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),eye=()=>V(player.x+Math.cos(player.yaw)*lean,player.y+player.height,player.z-Math.sin(player.yaw)*lean);
 const gunScene=new T.Scene(),gunCam=new T.PerspectiveCamera(57,innerWidth/innerHeight,.01,5);
-const rig=group(gunScene),guns=weapons.map((w,i)=>rifle(rig,i));
+const rig=group(gunScene),guns=weapons.map((w,i)=>shapeWeapon(rig,i));
 const gunLight=new T.DirectionalLight(0xffcf9a,2.1);gunLight.position.set(-2,4,0);
 gunScene.add(gunLight,new T.HemisphereLight(0xc9e6ff,0x40516c,2.15));
 const muzzle=glow(rig,0,0,-.7,.76,0xffbb58,1.8);
@@ -14,7 +14,7 @@ function resetActor(){
  if(kit==='ordnance'){player.frag+=3;player.fog+=3}
  solids=[];barrels=[];supplies=[];nodes=[];guards=[];particles=[];smoke=[];bombs=[];daughter=null;
  phase=hold=progress=noiseTime=hurt=flash=hit=kick=walk=fireWait=changing=reloading=voiceTime=messageTime=0;
- alerted=activated=aiming=shooting=false;keys={};ammo=weapons.map(w=>[w.mag,w.res]);selected=kit==='shadow'?1:0;
+ alerted=activated=aiming=shooting=false;keys={};ammo=weapons.map(w=>[w.mag,w.res]);selected=kit==='shadow'?1:mini?0:save.primary;
  score={kills:0,head:0,shots:0,hits:0,elapsed:0};
  if(flashlight){camera.remove(flashlight,flashlight.target);flashlight.dispose()}
  flashlight=new T.SpotLight(0xe4f6ff,44,26,.42,.76,1.45);flashlight.position.set(.13,-.1,-.12);flashlight.target.position.set(0,0,-9);
@@ -48,21 +48,47 @@ function tell(msg,t=2){message=msg;messageTime=t}
 // Segment against an axis-aligned box, including low cover and shooting over it.
 function intersect(o,d,x,z,w,depth,bottom,top){
  let lo=0,hi=1000;
- for(let [value,dir,min,max] of [[o.x,d.x,x-w,x+w],[o.z,d.z,z-depth,z+depth],[o.y,d.y,bottom,top]]){
+ for(let axis=0;axis<3;axis++){
+ const value=axis===0?o.x:axis===1?o.z:o.y,dir=axis===0?d.x:axis===1?d.z:d.y;
+ const min=axis===0?x-w:axis===1?z-depth:bottom,max=axis===0?x+w:axis===1?z+depth:top;
  if(Math.abs(dir)<.00001){if(value<min||value>max)return Infinity;continue}
  let t=(min-value)/dir,u=(max-value)/dir;
  lo=Math.max(lo,Math.min(t,u));hi=Math.min(hi,Math.max(t,u));if(lo>hi)return Infinity
  }
  return lo
 }
-function rayWalls(o,d){
- let len=d.y<0?-o.y/d.y:100;
- for(const b of solids)if(b.h>0)len=Math.min(len,intersect(o,d,b.x,b.z,b.w,b.d,b.bottom||0,b.h));
+// Each 8 m cell also indexes walls within 4 m of its edges. Keep references
+// so raising a gate or clearing the truck immediately changes collisions.
+let collisionSource,collisionCount,collisionCells;
+const emptyCell=[];
+function nearbySolids(x,z){
+ if(collisionSource!==solids||collisionCount!==solids.length){
+  collisionSource=solids;collisionCount=solids.length;collisionCells=new Map();
+  for(const b of solids){
+   for(let i=Math.floor((b.x-b.w-4)/8);i<=Math.floor((b.x+b.w+4)/8);i++)
+   for(let j=Math.floor((b.z-b.d-4)/8);j<=Math.floor((b.z+b.d+4)/8);j++){
+    const key=i+1024*j;
+    if(!collisionCells.has(key))collisionCells.set(key,[]);
+    collisionCells.get(key).push(b)
+   }
+  }
+ }
+ return collisionCells.get(Math.floor(x/8)+1024*Math.floor(z/8))||emptyCell
+}
+function rayWalls(o,d,maxLen=220){
+ let len=d.y<0?Math.min(maxLen,-o.y/d.y):maxLen;
+ const tx=o.x+d.x*len,tz=o.z+d.z*len;
+ const x0=Math.min(o.x,tx),x1=Math.max(o.x,tx),z0=Math.min(o.z,tz),z1=Math.max(o.z,tz);
+ const candidates=len<=4?nearbySolids(o.x,o.z):solids;
+ for(const b of candidates){
+  if(b.h<=0||b.x+b.w<x0||b.x-b.w>x1||b.z+b.d<z0||b.z-b.d>z1)continue;
+  len=Math.min(len,intersect(o,d,b.x,b.z,b.w,b.d,b.bottom||0,b.h))
+ }
  return len
 }
 function openLine(a,b,checkSmoke=false){
  const dir=b.clone().sub(a),len=dir.length();dir.normalize();
- if(rayWalls(a,dir)<len-.03)return false;
+ if(rayWalls(a,dir,len)<len-.03)return false;
  if(checkSmoke)for(const cloud of smoke){
  let v=V(cloud.x,1.52,cloud.z).sub(a);const nearest=a.clone().addScaledVector(dir,clamp(v.dot(dir),0,len));
  if(nearest.distanceTo(V(cloud.x,1.52,cloud.z))<cloud.radius&&openLine(nearest,V(cloud.x,1.52,cloud.z)))return false
@@ -70,7 +96,10 @@ function openLine(a,b,checkSmoke=false){
  return true
 }
 function blocked(x,z,r=.34,y=0){
- return Math.abs(x)>22.4||Math.abs(z)>28.7||solids.some(b=>!b.roof&&y<b.h&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)
+ const district=typeof special!=='undefined'&&special.district;
+ if(Math.abs(x)>(district?64:22.4)||Math.abs(z)>(district?76:28.7))return true;
+ for(const b of r<=4?nearbySolids(x,z):solids)if(!b.roof&&y<b.h&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)return true;
+ return false
 }
 function move(a,dx,dz){
  if(!blocked(a.x+dx,a.z,.36,a.y||0))a.x+=dx;
@@ -78,19 +107,37 @@ function move(a,dx,dz){
 }
 // Breadth-first routes around occluders, recalculated only when a pursuer loses the line.
 function pathTo(a,b){
- const encode=(x,z)=>Math.round(x)+23+(Math.round(z)+30)*47;
- const decode=i=>({x:i%47-23,z:Math.floor(i/47)-30});
- const start=encode(a.x,a.z),goal=encode(b.x,b.z),queue=[start],came=new Map([[start,-1]]);
- let best=start,cost=Infinity;
- for(let j=0;j<queue.length;j++){
- const i=queue[j],pos=decode(i),v=dist(pos,b);
- if(v<cost){best=i;cost=v}if(i===goal||v<.87)break;
- for(let off of [1,-1,47,-47]){
- let next=i+off;if(came.has(next))continue;
- const {x,z}=decode(next);if(blocked(x,z,.49))continue;
- came.set(next,i);queue.push(next)
- }}
- const path=[];while(best!==start){path.push(decode(best));best=came.get(best)}return path
+ const width=131,depth=155;
+ const encode=(x,z)=>Math.round(x)+65+(Math.round(z)+77)*width;
+ const decode=i=>({x:i%width-65,z:Math.floor(i/width)-77});
+ const start=encode(a.x,a.z),goal=encode(b.x,b.z);
+ const came=new Int32Array(width*depth),queue=new Int32Array(width*depth);
+ const world=typeof special!=='undefined'&&special.district;
+ // Cache only static floor occupancy. A gate transition invalidates it.
+ const state=world?[special.barrier?.h,special.gateBlock?.h,special.blockade?.h].join('/'):null;
+ if(world&&world.navState!==state){
+  world.navState=state;world.nav=new Int8Array(width*depth)
+ }
+ let best=start,cost=Infinity,tail=1;
+ queue[0]=start;came[start]=-1;
+ for(let j=0;j<tail;j++){
+  const i=queue[j],pos=decode(i),v=dist(pos,b);
+  if(v<cost){best=i;cost=v}
+  if(i===goal||v<.87)break;
+  for(const off of [1,-1,width,-width]){
+   const next=i+off;
+   if(came[next])continue;
+   const {x,z}=decode(next);
+   if(world){
+    if(!world.nav[next])world.nav[next]=blocked(x,z,.49)?-1:1;
+    if(world.nav[next]<0)continue
+   }else if(blocked(x,z,.49))continue;
+   came[next]=i;queue[tail++]=next
+  }
+ }
+ const path=[];
+ while(best!==start){path.push(decode(best));best=came[best]}
+ return path
 }
 function follow(a,b,v,dt){
  const deck=typeof special!=='undefined'&&special.deck;
@@ -126,7 +173,7 @@ function spawnGuard(x,z,boss){
  const model=soldier(stage,false,boss),g={...model,x,z,y:0,boss,baseX:x,baseZ:z,hp:boss?(mission.ch===16?620:320):100,
  facing:Math.random()*pi*2,detect:0,search:0,next:1,walk:0,step:Math.random()*6,dead:false};
  g.proxy=group(g.root);ball(g.proxy,0,1.2,0,.32,.43,.19,cloth);ball(g.proxy,0,1.69,0,.164,.21,.17,ink);g.proxy.visible=false;
- g.root.position.set(x,0,z);g.root.rotation.y=g.facing+pi;guards.push(g);return g
+ g.root.position.set(x,0,z);g.root.rotation.y=g.facing+pi;patrolWeapon(g,boss?18:5+((special.i*7+guards.length*11)%15));guards.push(g);return g
 }
 function noiseAt(x,z,range){
  for(const g of guards)if(!g.dead&&dist(g,{x,z})<range){if(!g.search&&g.detect<.12&&voiceTime<=0&&dist(g,{x,z})<10)radio('Guard|Check the noise!');g.search=6;g.cause='sound';g.last=searchPoint(g,x,z);g.detect=Math.max(.56,g.detect)}
@@ -163,7 +210,7 @@ function wound(g,d,head=false,silent=false){
  if(g.dead)return;
  g.hp-=d;hit=.17;
  if(g.hp<=0){
- g.dead=true;score.kills++;if(head)score.head++;g.down=0;
+ g.dead=true;dropWeapon(g);score.kills++;if(head)score.head++;g.down=0;
  sound(head?1250:830,.12,.18,false,520);
  if(head)tell('HEADSHOT',.8);
  if(g.boss)tell('COMMANDER DOWN')
@@ -172,6 +219,9 @@ function wound(g,d,head=false,silent=false){
 }
 function blast(x,y,z){
  const point=V(x,y,z);
+ if(!mini&&phase<nodes.length&&dist(nodes[phase],point)<4.4&&(mission.type==='B'||special.i===0&&phase===2)){
+  special.blastEntry=true;finishNode();special.blastEntry=false
+ }
  explosionTail(point);noiseAt(x,z,43);sound(82,.95,.94,false,21,0,point);sound(1070,1.65,1.3,true,0,0,point);spark(point,28);
  if(!settings.low){
  const light=takeEffect(lightPool,()=>new T.PointLight(0xff6a24,102,13));light.intensity=102;light.position.copy(point);
@@ -181,6 +231,7 @@ function blast(x,y,z){
  const m=glow(fx,x+rng()*2-1,y+rng()*2,z+rng()*2-1,4+rng()*5,i%2?0xff5511:0xffcb65,1.9);
  particles.push({m,t:.27+rng()*.47,v:V(0,3,0),fade:true})
  }
+ if(mini==='squad')return;
  for(const g of guards){
  const d=dist(g,{x,z});if(!g.dead&&d<8.5&&openLine(point,V(g.x,1+g.y,g.z)))wound(g,Math.max(0,260-d*31))
  }
@@ -190,6 +241,7 @@ function blast(x,y,z){
 function burst(b){b.alive=false;b.o.visible=false;blast(b.x,.9,b.z)}
 function throwBomb(fog){
  const key=fog?'fog':'frag';if(!player[key]||changing>0)return;
+ if(mini==='squad'){squadInput(key);changing=.45;sound(2400,.18,.27,true);return}
  player[key]--;changing=.45;sound(2400,.18,.27,true);
  const v=camera.getWorldDirection(V()).multiplyScalar(15);v.y+=4;
  const m=cyl(fx,0,0,0,.095,.25,fog?0xafd9de:0x4c5d3d);m.position.copy(eye());
@@ -197,6 +249,7 @@ function throwBomb(fog){
 }
 function updateFX(dt){
  for(let b of bombs){
+ if(b.online)continue;
  b.t-=dt;const v=b.v,p=b.m.position;v.y-=13*dt;b.m.rotation.z+=dt*8;
  if(blocked(p.x+dt*v.x,p.z,.12,p.y))v.x*=-.45;
  if(blocked(p.x,p.z+dt*v.z,.12,p.y))v.z*=-.45;
@@ -232,10 +285,11 @@ function updateFX(dt){
 }
 function switchGun(i){
  if(i===selected)return;
- guns[selected].userData.mag.position.y=-.107;reloading=0;selected=i;changing=.34;fireWait=.26;sound(2900,.28,.26,true)
+ guns[selected].userData.mag.position.y=-.107;reloading=0;selected=i;changing=.23;fireWait=.18;sound(2900,.28,.26,true)
 }
 function reload(){
  const w=weapons[selected],a=ammo[selected];if(reloading||a[0]>=w.mag||!a[1])return;
+ if(mini==='squad')squadInput('reload');
  reloading=w.reload;sound(4100,.25,.25,true);sound(1800,.3,.28,true,0,w.reload*.7)
 }
 function shoot(){
@@ -243,12 +297,17 @@ function shoot(){
  if(wallNear){tell(L('MUZZLE BLOCKED','جلوی لوله بسته است'),.45);return}
  const w=weapons[selected],a=ammo[selected];
  if(a[0]<=0){if(a[1])reload();else tell('EMPTY  /  CHANGE WEAPON');return}
- const oldHits=score.hits;a[0]--;score.shots++;fireWait=w.delay;report(mod(selected,3)?1:selected);flash=.067;kick+=selected===2?.79:.34;
+ const oldHits=score.hits;a[0]--;score.shots++;fireWait=w.delay;report(w.noise<12?1:w.kind);flash=.067;kick+=w.kind===2?.79:.34;
+ if(selected===17){special.burst=(special.burst||0)+1;if(special.burst===3){fireWait=.34;special.burst=0}}
  const origin=eye(),dir=camera.getWorldDirection(V());
  if(!settings.low)ejectCase();
+ if(mini==='squad'){
+  squadInput('shot');
+  player.pitch=clamp(player.pitch+(aiming?.006:.012)*(w.kind===2?3:1),-1.42,1.42);return
+ }
  noiseAt(player.x,player.z,w.noise);
- const spread=w.spread*(aiming&&selected!==2?0:1)*(player.height<1.38?.72:1);
- for(let k=0;k<(selected===2?9:1);k++){
+ const spread=w.spread*(aiming&&w.kind!==2?0:1)*(player.height<1.38?.72:1);
+ for(let k=0;k<(w.kind===2?9:1);k++){
  const d=dir.clone().add(V(rng()-.5,rng()-.5,rng()-.5).multiplyScalar(spread*2)).normalize();
  let len=rayWalls(origin,d),enemy,barrel,node,head=false;
  for(let g of guards){
@@ -261,19 +320,17 @@ function shoot(){
  let t=intersect(origin,d,b.x,b.z,.38,.38,0,1.11);
  if(t<len){len=t;barrel=b}
  }
- if(mission.type==='D'&&phase<nodes.length){
- const n=nodes[phase],t=intersect(origin,d,n.x,n.z,.73,.77,0,3.55);
- if(t<len){len=t;node=n}
- }
+ const target=hitObjective(origin,d,len);
+ if(target){len=target.hit;node=target}
  if(hitRange(origin,d,len))continue;
  const at=origin.clone().addScaledVector(d,len);
- if(k===0&&selected!==1)tracer(origin.clone().addScaledVector(d,.62).add(V(0,-.105,0)),at,0xffd898,.041,.009);
- if(node){score.hits++;finishNode()}else if(barrel){score.hits++;burst(barrel)}
+ if(k===0&&w.noise>10)tracer(origin.clone().addScaledVector(d,.62).add(V(0,-.105,0)),at,0xffd898,.041,.009);
+ if(node){score.hits++;clearAt(node.index)}else if(barrel){score.hits++;burst(barrel)}
  else if(enemy){score.hits++;wound(enemy,w.damage*(head?2.45:1),head,w.noise<12)}
- else if(len<65)spark(at,selected===2?1:4)
+ else if(len<65)spark(at,w.kind===2?1:4)
  }
  score.hits=Math.min(oldHits+1,score.hits);
- player.pitch=clamp(player.pitch+(aiming?.006:.012)*(selected===2?3:1),-1.42,1.42)
+ player.pitch=clamp(player.pitch+(aiming?.006:.012)*(w.kind===2?3:1),-1.42,1.42)
 }
 
 function enemies(dt){
@@ -283,8 +340,10 @@ function enemies(dt){
  g.down=Math.min(1,g.down+dt*2.9);
  g.root.rotation.x=-g.down*1.52;g.root.position.y=g.y+g.down*.19;continue
  }
+ if(g.runner&&!phase){runnerMotion(g,dt);continue}
  const dx=player.x-g.x,dz=player.z-g.z,d=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
- const front=Math.cos(angle-g.facing),vision=(player.height>1.3?27:16)*(kit==='shadow'?.78:1)*(flashlight.visible?1.5:special.flags.dark?.51:indoor(player)?.71:1);
+ const role=weapons[g.weapon].kind;
+ const front=Math.cos(angle-g.facing),vision=(player.height>1.3?role===3?39:28:16)*(kit==='shadow'?.78:1)*(flashlight.visible?1.5:special.flags.dark?.51:indoor(player)?.71:1);
  const view=V(g.x,g.y+(g.boss?1.86:1.62),g.z);
  const canSee=(d<2.1||d<vision&&(front>.42||g.detect>=1))&&openLine(view,eye(),true);
  g.next-=dt;g.search-=dt;
@@ -293,6 +352,11 @@ function enemies(dt){
  g.cause=flashlight.visible?'light':'sight';
  g.detect=Math.min(1,g.detect+dt*(d<6?2.45:1.08)*(player.height>1.32?1:.64));
  if(g.detect>=1){g.last=searchPoint(g,player.x,player.z);g.search=7}
+ if(role===3&&g.next<.65&&g.detect>.68&&g.next>0&&d>8&&score.elapsed>(special.nextLaser||0)){
+  special.nextLaser=score.elapsed+.14;
+  tracer(view,eye().add(V(0,-.17,0)),0xff4930,.14,.006);
+  caption(L('Long-range sight','نشانه‌گیر دوربرد'),g)
+ }
  }else g.detect=Math.max(0,g.detect-dt*.42);
  let walking=false;
  if(g.detect>=1&&canSee){
@@ -300,13 +364,17 @@ function enemies(dt){
  count++;g.facing=angle;
  if((g.hp<100||g.next<.5)&&score.elapsed>(g.coverTime||0)){g.cover=coverPoint(g);g.coverTime=score.elapsed+4}
  if(g.cover&&score.elapsed<g.coverTime-1&&dist(g,g.cover)>.7){follow(g,g.cover,3.8,dt);walking=true}
- else if(d>14){move(g,Math.sin(angle)*dt*1.32,Math.cos(angle)*dt*1.32);walking=true}
+ else if(d>(role===2?5:role===3?24:14)){
+  const pace=role===2?3.8:1.9;
+  move(g,Math.sin(angle)*dt*pace,Math.cos(angle)*dt*pace);walking=true
+ }
  if(g.next<=0){
- g.next=(g.boss?.52:1.04)+rng()*.52;
- const shot=eye(),chance=clamp(.87-d*.02,.27,.87)*(player.running?.61:1);
- if(rng()<chance)harm((g.boss?17:11)+rng()*4,g);
+ g.next=(g.boss?.55:[.88,.8,1.34,2.1,.71][role])+rng()*.46;
+ const shot=eye(),chance=clamp(.82-d*.023,.24,.82)*(player.running?.61:1);
+ const damage=role===2?clamp(23-d,5,21):[10,8,11,21,9][role];
+ if(rng()<chance)harm((g.boss?17:damage)+rng()*3,g);
  else shot.add(V((rng()-.5)*4,1.4,0));
- tracer(view,shot,0xff983e,.086);report(0,.56,g);
+ tracer(view,shot,0xff983e,.086);report(role,.56,g);
  if(mode!=='play')return
  }
  }else if(g.search>0&&g.last){
@@ -360,13 +428,19 @@ function movement(dt){
  const x=held('KeyD')-held('KeyA'),z=held('KeyS')-held('KeyW'),n=Math.hypot(x,z),crouch=keys.KeyC;
  p.height=mix(p.height,crouch?1.12:1.67,Math.min(1,dt*14));
  p.running=n&&!crouch&&!aiming&&keys.ShiftLeft&&p.stamina>0;
- p.stamina=clamp(p.stamina+dt*(p.running?-17:keys.ShiftLeft&&n?0:12),0,100);
+ p.stamina=clamp(p.stamina+dt*(p.running?-11:keys.ShiftLeft&&n?0:12),0,100);
  p.vy-=dt*18;p.y+=p.vy*dt;
  const floorY=surfaceHeight(p.x,p.z,p.y);
  if(p.y<=floorY+.04&&p.vy<=0){p.y=floorY;p.vy=0}
  if(indoor(p)&&p.y+p.height>3.18){p.y=3.18-p.height;p.vy=0}
- const speed=crouch?2.02:p.running?7.2:aiming?2.78:4.36;
+ const speed=crouch?2.86:p.running?10.7:aiming?3.72:6.23;
  if(vault)climb(dt);
+ else if(special.slide>0&&!special.ride){
+  const momentum=(4+special.slide*14)*dt;
+  move(p,-Math.sin(special.slideYaw)*momentum,-Math.cos(special.slideYaw)*momentum);
+  p.height=mix(p.height,.88,Math.min(1,dt*19));
+  special.slide-=dt
+ }
  else if(n&&!special.ride){
  const delta=speed*dt/n/(1+weapons[selected].weight*.095);
  move(p,(Math.cos(p.yaw)*x+Math.sin(p.yaw)*z)*delta,(Math.cos(p.yaw)*z-Math.sin(p.yaw)*x)*delta);
@@ -374,7 +448,7 @@ function movement(dt){
  if(p.vy===0&&Math.floor(old/pi)!==Math.floor(walk/pi)){
  footstep(crouch)
  }}
- if(noiseTime<=0&&p.hp<52)p.hp=Math.min(52,p.hp+dt*4);
+ if(mini!=='squad'&&noiseTime<=0&&p.hp<52)p.hp=Math.min(52,p.hp+dt*4);
  const bob=n&&p.y===0?Math.sin(walk)*.028*settings.bob/100*(settings.low?.1:1):0;
  let shift=(held('KeyX')-held('KeyZ'))*.43;
  if(blocked(p.x+Math.cos(p.yaw)*shift,p.z-Math.sin(p.yaw)*shift,.19,p.y))shift=0;
@@ -386,7 +460,7 @@ function movement(dt){
  camera.updateProjectionMatrix();camera.updateMatrixWorld();
  for(const o of supplies)if(o.o.visible&&dist(o,p)<1.9){
  o.o.visible=false;
- for(let i=0;i<5;i++)ammo[i][1]=weapons[i].res;
+ for(let i=0;i<weapons.length;i++)ammo[i][1]=weapons[i].res;
  p.med=Math.min(4,p.med+1);p.frag++;p.fog++;sound(630,.29,.12,false,1140);tell('RESUPPLIED   /   AMMO + MED + GRENADES')
  }
  const a=ammo[selected],w=weapons[selected];
@@ -395,15 +469,16 @@ function movement(dt){
  if(!reloading){const add=Math.min(Math.max(0,w.mag-a[0]),a[1]);a[0]+=add;a[1]-=add}
  }
  fireWait-=dt;changing=Math.max(0,changing-dt);flash=Math.max(0,flash-dt);kick*=Math.exp(-dt*13);
- wallNear=rayWalls(eye(),camera.getWorldDirection(V()))<.29-guns[selected].userData.tip+(mod(selected,3)?.18:0);
+ const muzzleLength=.29-guns[selected].userData.tip+(mod(selected,3)?.18:0);
+ wallNear=rayWalls(eye(),camera.getWorldDirection(V()),muzzleLength)<muzzleLength;
  if(shooting)shoot();
  guns.forEach((g,i)=>g.visible=i===selected);
- muzzle.visible=flash>0&&selected!==1&&!settings.low&&!mod(selected,3);muzzle.position.z=guns[selected].userData.tip;
- rig.visible=!(selected===3&&aiming);
- const u=reloading?1-reloading/w.reload:0,reloadSwing=Math.sin(pi*u),lower=reloadSwing*[.14,.08,.07,.155,.095][selected]+changing*.73+(wallNear?.16:0);animateHands(u);
- rig.position.set(aiming?0:.215+Math.sin(walk*.5)*.009, (aiming?selected===1||selected===2?-.106:-.126:-.247)-lower+bob*.64,-.436+kick*.1);
- rig.rotation.set(kick*.0013*settings.shake-reloadSwing*[.49,.33,.15,.61,.41][selected]+(aiming?0:.082)-(wallNear?.56:0),aiming?0:.075,reloadSwing*[.65,-.34,.73,.45,-.58][selected]);
- $('scope').hidden=!(aiming&&selected===3);$('cross').className=aiming?'aim':''
+ muzzle.visible=flash>0&&w.noise>10&&!settings.low&&!mod(selected,3);muzzle.position.z=guns[selected].userData.tip;
+ rig.visible=!(w.kind===3&&aiming);
+ const u=reloading?1-reloading/w.reload:0,reloadSwing=Math.sin(pi*u),lower=reloadSwing*[.14,.08,.07,.155,.095][w.kind]+changing*.73+(wallNear?.16:0);animateHands(u);
+ rig.position.set(aiming?0:.215+Math.sin(walk*.5)*.009, (aiming?w.kind===1||w.kind===2?-.106:-.126:-.247)-lower+bob*.64,-.436+kick*.1);
+ rig.rotation.set(kick*.0013*settings.shake-reloadSwing*[.49,.33,.15,.61,.41][w.kind]+(aiming?0:.082)-(wallNear?.56:0),aiming?0:.075,reloadSwing*[.65,-.34,.73,.45,-.58][w.kind]);
+ $('scope').hidden=!(aiming&&w.kind===3);$('cross').className=aiming?'aim':''
 }
 function footstep(crouch){
  const p=player,wood=p.z>15.5&&p.z<18.5&&Math.abs(p.x)>14&&mission.region===0;

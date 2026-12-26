@@ -3,7 +3,7 @@ let special={},vault=null,lean=0,grenadeGuide,wallNear=false,lastDamage=null;
 const sideEN=['Photograph the getaway plate','Restore the tram clock','Find the payroll stamp','Play Finch’s message','Mark the ninth flat','Collect Ross’s letter','Find the red cassette','Recover the boy’s drawing','Match the boat number','Photograph the toll receipt','Save the news log','Check the truck log','Return the rescue beacon','Find the original paint','Scan all thirty signatures','Signal the valley','Read Lena’s notebook','Validate two tickets'];
 const sideFA='ثبت پلاک وانت|راه‌اندازی ساعت تراموا|پیدا کردن مهر حقوق|پخش پیام فینچ|علامت‌گذاری خانهٔ نهم|یافتن نامهٔ راس|پیدا کردن ضبط قرمز|بازیابی نقاشی پسر|تطبیق شمارهٔ قایق|ثبت رسید عوارض|نگهداری گزارش خبر|بررسی دفتر کامیون|بازیابی چراغ امداد|یافتن رنگ اصلی|ثبت سی امضا|علامت دادن به دره|خواندن دفتر لنا|ثبت دو بلیت'.split('|');
 const sideName=()=>L(sideEN[mission.ch],sideFA[mission.ch]);
-const indoor=p=>special.hotel&&Math.abs(p.x)<10&&p.z>=-8&&p.z<4&&(p.y||0)<3;
+const indoor=p=>mini==='squad'?special.district.roofs.some(r=>Math.abs(p.x-r.x)<5&&Math.abs(p.z-r.z)<5):!!roomAt(p)||special.hotel&&Math.abs(p.x)<10&&p.z>=-8&&p.z<4&&(p.y||0)<3;
 const surfaceHeight=(x,z,y=0)=>{
  const deck=special.deck;
  if(deck){
@@ -18,13 +18,18 @@ const surfaceHeight=(x,z,y=0)=>{
 function planScene(){
  const i=mission.ch*5+mission.step;
  special={i,hotel:i===1&&!mini,clinic:i===35&&!mini,final:i===89&&!mini,flags:{},timer:0,ride:0,cmd:'follow',stuck:0,regroup:0,targets:[],wait:0,track:0};
+ if(!mini||isChallenge())special.district=districtPlan(mission);
  if(i===35||i===88)special.deck=i===35?{x:-12,z:6}:{x:-15,z:-10};
- if(mini||special.hotel||special.clinic){
+ if(mini&&!isChallenge()||special.hotel||special.clinic){
  mission.rows=Array(9).fill('.........');
  if(!mini)mission.rows=['.p..c..p.','...c.o...','p.......p','.........','.........','.........','p.......p','..c...c..','.........'];
  else if(mini==='demo')mission.rows[6]='.c....p..'
  }
  special.opening=i===0&&mini!=='range'&&mini!=='reward';
+ if(mini==='squad'){
+  special.district={...squadMap(squad.room.map),rooms:[],exit:{x:0,z:-36,exit:true}};
+  mission.type='O';special.opening=false
+ }
  vault=null;lean=0;lastDamage=null;holding='';mapLevel=null;pin=null;wallNear=false;
  if(mini==='demo'){mission.type='I';mission.goal='Trace her phone'}
 }
@@ -33,18 +38,14 @@ function actorRoutePoints(){
  if(special.clinic)return [{...special.deck,y:2.4},{x:0,z:-5}];
  if(special.i===88)return [{x:10,z:15},{...special.deck,y:2.4}];
  if(mini==='demo')return [{x:-3,z:18},{x:2,z:9}];
+ if(mini==='rush')return raceCourse();
  if(mini)return [];
- return waypoints(mission)
+ return districtRoute(mission,special.district)
 }
 function decorateMission(){
  const s=special,p=group(stage),m=mission;
  if(s.opening){
- s.van=group(stage,0,0,22.6);truck(s.van,0,0);s.van.rotation.y=-pi/2;
- label(s.van,'RK 17',1.125,1,.6,1.3,.46,'#111','#ecc881').rotation.y=pi/2;
- s.glass=label(stage,'RK • 17',-3,1.5,22,1.4,.34,'#c7eafa','#304456');
- s.glass.rotation.y=.46;
- const glass=new T.MeshBasicMaterial({transparent:true,opacity:.22,color:0x96d5ef});
- face(stage,-3,1.5,21.9,2.1,2.8,glass).rotation.y=.46;
+ getawayVan(s);
  s.phone=group(camera,.21,-.19,-.46);box(s.phone,0,0,0,.164,.292,.021,ink);
  label(s.phone,'LENA',0,.08,.012,.143,.05,'#c2fff5','#182c35');
  s.wave=[];
@@ -90,7 +91,7 @@ function decorateMission(){
  box(s.room,0,1.5,-1.92,5.4,3,.18,steel);box(s.room,0,3,0,5.6,.18,4,wall);
  box(s.room,-1.65,.53,0,1.46,1,2.1,0x94b3aa);box(s.room,-1.65,1.1,-.7,1.24,.2,.6,0xe1e7de);
  label(s.room,'+  12',0,2.72,2,3,.6,'#eb3726','#faf1de');
- for(let i=0;i<3;i++){const patient=lena(s.room,i*.78-.3,.5);patient.rotation.y=pi;patient.scale.setScalar(.85)}
+ for(let i=0;i<3;i++){const patient=lena(s.room,i*.78-.3,.5,'patient');patient.rotation.y=pi;patient.scale.setScalar(.85)}
  }
  if(s.final){
  s.cabin=group(stage,0,0,-26);
@@ -275,7 +276,7 @@ function teach(){
  if(dist(player,{x:0,z:26})>1)t.walk=true;
  if(Math.abs(player.yaw)>.2)t.look=true;
  if(aiming)t.aim=true;if(phase)t.use=true;
- const step=steps.find(([k])=>!t[k]);
+ const step=steps.find(([k])=>!t[k]&&(k!=='use'||!autoAction(objective())));
  $('hint').innerHTML=step&&mission.ch===0?(step[1]?tag(step[1]):'')+' '+L(step[2],step[3]):mission.type==='E'?tag('KeyB')+L(' Follow / Wait   ',' همراهی / توقف  ')+tag('KeyN')+L(' Cover',' پناه')+' • '+({follow:L('Following','همراه'),wait:L('Waiting','منتظر'),cover:L('Taking cover','پناه‌گیری')})[special.cmd]:''
 }
 function missionTick(dt){
@@ -283,9 +284,13 @@ function missionTick(dt){
  s.timer+=dt;
  $('tip').textContent='';
  if(s.opening){
- s.thumb.rotation.z=.67+Math.sin(7*t)*.21;s.wave.forEach((v,i)=>v.scale.y=.006+.056*Math.abs(Math.sin(t*7+i*.42)));s.van.position.x=Math.min(32,t*5-9);s.van.visible=t<7;s.glass.visible=t<11;
+ s.thumb.rotation.z=.67+Math.sin(7*t)*.21;s.wave.forEach((v,i)=>v.scale.y=.006+.056*Math.abs(Math.sin(t*7+i*.42)));chaseVan(t);
  s.phone.visible=t<4&&!aiming&&!shooting;s.phone.position.y=-.13-Math.max(0,t-3)*.65-Math.max(0,.54-t)*.63;rig.visible=rig.visible&&!s.phone.visible;
- if(t<11&&!s.flags.plate&&Math.abs(player.yaw-.65)<.35&&aiming&&dist(player,{x:-3,z:22})<8){s.flags.plate=true;completeSide()}
+ if(!mini&&s.van.visible&&s.side&&aiming&&dist(player,s.van.position)<27){
+  const ray=camera.getWorldDirection(V()),pos=s.van.position;
+  const toVan=V(pos.x,1.16,pos.z).sub(eye()).normalize();
+  if(ray.dot(toVan)>.973&&openLine(eye(),V(pos.x,1.16,pos.z))){s.flags.plate=true;completeSide()}
+ }
  if(t>3.7&&t<12&&!phase&&t>s.track){
  s.track=t+2.6;const n=nodes[0];for(let a of [589,884,1178])sound(a,1.9,.26,false,a*.999,0,n);
  caption(L('Tram bell','زنگ تراموا'),n)
@@ -317,7 +322,7 @@ function missionTick(dt){
  player.hp=100;
  if(mini==='range'){player.frag=3;player.fog=3}
  }
- teach()
+ updateDistrict();teach()
 }
 function inspectSide(){
  const ch=mission.ch,detail=tr(archives[ch]);
@@ -343,9 +348,9 @@ function interact(){
  if(s.clinic&&phase===1&&s.room.position.y>1.3){tell(L('Wait for the room to descend','منتظر پایین آمدن اتاق بمان'));return}
  if(s.clinic&&phase===1)s.flags.docked=true;
  if(i===49&&phase===nodes.length-1)return inspectEvidence('tape');
- if(!mini&&mission.type==='I'&&phase===0)return inspectEvidence('file');
+ if(!mini&&i!==0&&mission.type==='I'&&phase===1)return inspectEvidence('file');
  if(!mini&&mission.type==='H'&&phase===0)return inspectEvidence('radio');
- if(phase===0&&mission.type==='S'&&!s.hotel&&!save.tools.includes('pass')&&!s.flags.key)return inspectEvidence('key');
+ if(phase===0&&mission.type==='S'&&!s.hotel&&!s.clinic&&!save.tools.includes('pass')&&!s.flags.key)return inspectEvidence('key');
  finishNode(true)
 }
 function inspectEvidence(type){

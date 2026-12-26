@@ -1,8 +1,10 @@
 'use strict';
 const defaultKeys='KeyW KeyS KeyA KeyD ShiftLeft Space KeyC KeyZ KeyX KeyE KeyV KeyG KeyQ KeyR KeyH KeyF Tab KeyB KeyN KeyM KeyJ KeyL KeyP Digit1 Digit2 Digit3 Digit4 Digit5 Mouse0 Mouse2'.split(' ');
 const toggles={ShiftLeft:'toggleRun',KeyC:'toggleCrouch',Tab:'toggleMap',KeyE:'toggleUse',Mouse2:'toggleADS'};
-defaultKeys.push('KeyO');
+defaultKeys.push('KeyO','KeyT','KeyY');
 settings.grenadeArc??=1;
+settings.movies??=1;
+settings.outfit??=0;
 const bound=k=>settings.bindings[k]||k;
 const keyText=k=>bound(k).replace(/^Key|^Digit/,'').replace('Mouse0','LMB').replace('Mouse2','RMB').replace('Left','').toUpperCase();
 const tag=k=>'<bdi>['+keyText(k)+']</bdi>';
@@ -17,6 +19,7 @@ function options(tab=0){
  ['sensitivity|Mouse horizontal~حساسیت افقی|1|100','vertical|Mouse vertical~حساسیت عمودی|1|100','aimScale|Aim sensitivity~حساسیت نشانه‌گیری|1|100','scopeScale|Scope sensitivity~حساسیت دوربین دوربرد|1|100','invert|Invert vertical~محور عمودی معکوس|?','toggleRun|Sprint~دویدن|!','toggleCrouch|Crouch~نشستن|!','toggleADS|Aim~نشانه‌گیری|!','toggleUse|Interact~تعامل|!','toggleMap|Map~نقشه|!'],
  ['low|Reduced stimulation~کاهش محرک‌ها|?','colors|Color vision~حالت رنگ|Default~عادی|Blue and gold~آبی و طلایی|High contrast~تضاد بالا','subtitle|Subtitle size~اندازهٔ زیرنویس|13|32','subBg|Subtitle background~زمینهٔ زیرنویس','subTime|Subtitle duration~زمان زیرنویس|75|180','speakers|Speaker names~نام گوینده|?','captions|Sound captions~توضیح صدای محیط|?']
  ][tab];
+ if(tab===0)rows.push('movies|Story scenes~صحنه‌های داستانی|?');
  if(tab===3)rows.push('grenadeArc|Grenade trajectory~مسیر پرتاب نارنجک|?');
  const html=rows.map(row=>{
  let [k,word,...list]=row.split('|');
@@ -44,7 +47,7 @@ function applyUI(){
  ['main','panel','mission','hint','radio','notice','prompt','detect','side','saveStatus','saved','position','tip','caption'].forEach(id=>$(id).dir=fa()?'rtl':'ltr');
  $('radio').style.fontSize=settings.subtitle+'px';$('radio').style.background='rgba(4,9,13,'+settings.subBg/100+')';
  document.body.dataset.color=settings.colors;
- $('build').textContent='CT  /  2.0';
+ $('build').textContent='CT  /  3.1';
  $('mapLabel').innerHTML=tag('Tab')+' '+L('TAC MAP','نقشه');
  if(typeof ambienceVolume!=='undefined'&&ambienceVolume)ambienceVolume.gain.value=settings.ambient*.0011
 }
@@ -54,7 +57,7 @@ function controls(){
  const words=pairs('Forward~جلو|Back~عقب|Left~چپ|Right~راست|Sprint~دویدن|Jump / vault / ladder~پرش، عبور، نردبان|Crouch~نشستن|Lean left~خم شدن به چپ|Lean right~خم شدن به راست|Use~تعامل|Takedown~از پا درآوردن|Frag~انفجاری|Smoke~دودزا|Reload~خشاب‌گذاری|Heal~درمان|Flashlight~چراغ‌قوه|Map~نقشه|Follow / wait~همراهی یا توقف|Send to cover~فرستادن به پناه|Map floor~طبقهٔ نقشه|Clue board~دفتر سرنخ|Generator~کلید برق|Pause~توقف|Carbine~کاربین|Pistol~تپانچه|Shotgun~ساچمه‌ای|Marksman~دوربرد|Support~پشتیبان|Shoot~شلیک|Aim~نشانه‌گیری');
  panel(L('SELECT AN ACTION','برای تغییر، عمل را انتخاب کن'),L('Controls','کلیدها'),'<div id="bindings" class="list"></div><p id="keyInfo">'+L('Hold grenade to preview. Release to throw. Right-click on the map to pin a point. Esc cancels.','کلید نارنجک را برای پیش‌نمایش نگه دار و برای پرتاب رها کن. روی نقشه راست‌کلیک کن تا نشانه بگذاری. لغو با Esc.')+'</p>',
  [button(L('Done','تأیید'),done,true),button(L('Reset','بازنشانی'),()=>{settings.bindings={};persist();controls()})],done);
- words.push(L('Performance display','نمایش کارایی'));
+ words.push(L('Performance display','نمایش کارایی'),L('Take weapon','برداشتن سلاح'),L('Use room station','امکانات ساختمان'));
  defaultKeys.forEach((k,i)=>$('bindings').append(button(words[i]+'<kbd>'+keyText(k)+'</kbd>',()=>{captureKey=k;$('keyInfo').textContent=L('Press a key or mouse button','یک کلید یا دکمهٔ ماوس بزن')})))
 }
 function bind(code){
@@ -68,7 +71,14 @@ function bind(code){
 function input(code,down){
  const k=actionFor(code);
  if(mode!=='play')return;
+ if(movie&&code!=='Escape'&&k!=='KeyP'){if(down&&k==='Space')finishScene();return}
  if(code==='Escape'&&down){if(holding){holding='';return}pause();return}
+ if(mini==='squad'){
+  if(down&&k==='KeyB'){squadInput('ping');return}
+  if(down&&k==='KeyH'){squadInput('med');return}
+  if(['KeyV','KeyY','KeyT','KeyJ','KeyL','KeyM','KeyN'].includes(k))return;
+  if(!player.hp&&!['KeyP','Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return
+ }
  if(keys.Tab&&code==='Mouse2'){if(down)pin={...(mapCursor||{x:player.x,z:player.z}),level:mapLevel};aiming=false;return}
  const toggle=settings[toggles[k]];
  if(!down&&toggle)return;
@@ -81,7 +91,12 @@ function input(code,down){
  else if(holding===k){holding='';throwBomb(k==='KeyQ')}
  }
  if(!down)return;
+ if(k==='KeyC'&&keys.KeyC&&player.running&&player.stamina>=18&&!vault&&player.vy===0&&!special.ride){
+  special.slide=.57;special.slideYaw=player.yaw;player.stamina-=18
+ }
  if(k==='KeyP')pause();
+ if(k==='KeyT')grabWeapon();
+ if(k==='KeyY')roomAction();
  if(k==='KeyO'){settings.metrics=1-settings.metrics;persist()}
  if(k==='KeyJ'){pause();journal()}
  if(k==='KeyM')mapLevel=1-mapLevel;
@@ -106,9 +121,9 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>input(e.code,false));
 window.addEventListener('mousemove',e=>{
- if(mode!=='play'||(!locked&&!(e.buttons&4)))return;
- if(keys.Tab&&mapCursor){mapCursor.x=clamp(mapCursor.x+e.movementX*.1,-22,22);mapCursor.z=clamp(mapCursor.z+e.movementY*.1,-28,28);return}
- const scale=aiming?(selected===3?settings.scopeScale:settings.aimScale)*.01:1;
+ if(mode!=='play'||movie||(!locked&&!(e.buttons&4)))return;
+ if(keys.Tab&&mapCursor){mapCursor.x=clamp(mapCursor.x+e.movementX*.18,-64,64);mapCursor.z=clamp(mapCursor.z+e.movementY*.18,-76,76);return}
+ const scale=aiming?(weapons[selected].kind===3?settings.scopeScale:settings.aimScale)*.01:1;
  player.yaw-=e.movementX*(.00025+settings.sensitivity*.000038)*scale;
  player.pitch=clamp(player.pitch-e.movementY*(.00025+settings.vertical*.000038)*scale*(settings.invert?-1:1),-1.42,1.42)
 });
@@ -117,5 +132,5 @@ window.addEventListener('mousedown',e=>{
  if(mode==='play'){if(!locked)lockMouse();input('Mouse'+e.button,true)}
 });
 window.addEventListener('mouseup',e=>input('Mouse'+e.button,false));
-window.addEventListener('wheel',e=>{if(mode==='play')switchGun((5+selected+Math.sign(e.deltaY))%5)});
+window.addEventListener('wheel',e=>{if(mode==='play'&&!movie)cycleWeapon(Math.sign(e.deltaY))});
 window.addEventListener('contextmenu',e=>e.preventDefault());
