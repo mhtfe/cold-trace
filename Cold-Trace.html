@@ -319,9 +319,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=squadMap;
 
 </script><script>
 'use strict';
-// Codespaces uses its own forwarded HTTPS origin automatically.
-// Leave this empty unless hosting a separate static client such as GitHub Pages.
+// Public addresses only. The game hosted on the forwarded port uses its own
+// origin. The Pages default applies only to the project below, never to forks.
+const SQUAD_PAGES = {
+ origin:'https://mhtfe.github.io',
+ path:'/cold-trace/',
+ server:'https://supreme-space-orbit-6j4q7j9w9jg24gpq-4173.app.github.dev'
+};
 const SQUAD_SERVER = '';
+if(typeof module!=='undefined'&&module.exports)module.exports=SQUAD_PAGES;
 
 </script><script>
 'use strict';
@@ -4009,10 +4015,18 @@ const squad={
 };
 const squadNames=()=>pairs('Rain district~شهر بارانی|Northwater~بندر شمال|North ridge~گذرگاه کوهستانی');
 const squadColors=['#74f1d0','#86c4ff','#ffd186','#dea3ff'];
-function squadCodespace(){
- return squad.page.protocol==='https:'&&/^[a-z0-9-]+-\d+\.app\.github\.dev$/i.test(squad.page.hostname)
+function squadCodespace(site=squad.page){
+ return site.protocol==='https:'&&/^[a-z0-9-]+-\d+\.app\.github\.dev$/i.test(site.hostname)
+}
+function squadDirectSite(){
+ if(!squad.server||!squad.page.hostname.endsWith('.github.io'))return '';
+ const site=new URL(squad.server);
+ return squadCodespace(site)?site.origin:''
 }
 function squadError(reason){
+ if(reason==='offline'&&squadDirectSite())return L(
+  'GitHub Pages could not connect. Open the game directly on the forwarded port and check the GitHub access prompt.',
+  'اتصال از صفحهٔ گیت‌هاب برقرار نشد. بازی را مستقیم باز کن و اگر گیت‌هاب پیام دسترسی نشان داد، نشانی پورت را بررسی کن.');
  if(reason==='offline'&&squadCodespace())return L(
   'Check that the host’s Codespace is running and port 4173 is public.',
   'میزبان باید Codespace را روشن نگه دارد و پورت ۴۱۷۳ را برای مهمان‌ها عمومی کند.');
@@ -4052,10 +4066,12 @@ function squadInvite(){
 function squadDefault(){
  if(squadCodespace())return squad.page.origin;
  if(SQUAD_SERVER)return SQUAD_SERVER;
+ if(typeof SQUAD_PAGES!=='undefined'&&squad.page.origin===SQUAD_PAGES.origin&&
+    (squad.page.pathname+'/').startsWith(SQUAD_PAGES.path))return SQUAD_PAGES.server;
  if(squad.page.protocol==='file:')return 'http://127.0.0.1:4173';
  return squad.page.hostname.endsWith('.github.io')?'':squad.page.origin
 }
-function squadMenu(error=''){
+function squadMenu(reason=''){
  const file=squad.page.protocol==='file:',codespace=squadCodespace();
  const back=()=>{closePanel();if(squad.page.hash.startsWith('#squad=')&&!file)history.replaceState(null,'',squad.page.href.split('#')[0])};
  const join=kind=>{
@@ -4072,6 +4088,10 @@ function squadMenu(error=''){
  const create=button(L('Create group','ساخت گروه'),()=>join('create'),!squad.code);
  const enter=button(L('Join group','پیوستن به گروه'),()=>join('join'),!!squad.code);
  const open=button(L('Open server','ورود به سرور'),()=>join('open'),true);
+ const direct=reason==='offline'&&squadDirectSite();
+ const openDirect=()=>squad.page.assign(direct+'/'+(/^[A-Z2-9]{6}$/.test(squad.code)?'#squad='+squad.code:''));
+ const retry=button(L('Open game directly','باز کردن مستقیم بازی'),openDirect);
+ retry.id='netDirect';
  panel(L('ONLINE  /  2–4 PLAYERS','آنلاین  /  ۲ تا ۴ بازیکن'),L('Squad survival','بقای گروهی'),
   '<div class="netPanel"><p>'+L('Survive five waves together. Share the room code or invitation link with your team.','پنج موج را کنار هم دوام بیاورید. کد یا لینک دعوت گروه را برای هم‌تیمی‌هایت بفرست.')+'</p>'+
   (file?'<p class="netNote">'+L('You opened the offline file. Start the server with npm start, or enter a hosted game address below.','نسخهٔ آفلاین را باز کرده‌ای. سرور را با npm start اجرا کن یا نشانی سرور منتشرشده را در کادر زیر وارد کن.')+'</p>':'')+
@@ -4081,11 +4101,11 @@ function squadMenu(error=''){
    '<label class="netHost">'+L('Room server','سرور بازی')+'<input id="netHost" dir="ltr" type="url" autocomplete="off" placeholder="https://…-4173.app.github.dev"></label>'+
    '<small>'+L('Use the same server as your friends. Only connect to an address you trust.','همهٔ اعضا باید از یک سرور استفاده کنند. فقط به نشانی مورداعتمادت وصل شو.')+'</small>')+
   '<div id="netError" role="alert"></div></div>',
-  [...(file?[open]:[create,enter]),button(L('Back','بازگشت'),back)],back);
+  [...(file?[open]:[create,enter]),...(direct?[retry]:[]),button(L('Back','بازگشت'),back)],back);
  try{squad.name||=localStorage.getItem('coldtrace.callsign')||''}catch{}
  $('netName').value=squad.name;$('netCode').value=squad.code;
  if(!codespace)$('netHost').value=squad.server||squadDefault();
- $('netError').textContent=error;
+ $('netError').textContent=reason?squadError(reason):'';
  $('netCode').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z2-9]/g,'')};
  for(const field of $('panel').querySelectorAll('input'))field.onkeydown=e=>{
   if(e.code==='Enter'){e.preventDefault();join($('netCode').value?'join':'create')}
@@ -4110,7 +4130,7 @@ function squadDisconnect(){
 function squadLeave(reason=''){
  squadDisconnect();
  if(mini==='squad'){release();mini='';home()}else closePanel();
- if(reason)squadMenu(squadError(reason))
+ if(reason)squadMenu(reason)
 }
 function validSquadFrame(m){
  const placed=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
@@ -4202,6 +4222,8 @@ function squadCopy(value){
  navigator.clipboard.writeText(value).then(()=>{if($('netError'))$('netError').textContent=L('Copied','کپی شد')},fallback)
 }
 function squadLink(){
+ const direct=squadDirectSite();
+ if(direct)return direct+'/#squad='+squad.room.code;
  const link=new URL(squad.page.href),args=new URLSearchParams({squad:squad.room.code});
  // Forward only the room code, never editor or proxy query parameters.
  link.search='';link.username='';link.password='';

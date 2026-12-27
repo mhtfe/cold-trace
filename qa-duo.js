@@ -9,6 +9,11 @@ window.TestSocket=class{
  constructor(url){
   this.url=url;
   this.bufferedAmount=0;this.readyState=0;
+  if(window.TestSocket.failNext){
+   window.TestSocket.failNext=false;
+   messages.push(()=>{this.readyState=3;this.onclose()});
+   return
+  }
   this.peer=hub.connect(m=>{
    const data=JSON.stringify(m);
    messages.push(()=>{if(this.readyState===1)this.onmessage({data})})
@@ -40,12 +45,24 @@ function run(){
   panes[0].contentWindow.dispatchEvent(new Event('resize'));a.screen();
   result.hidden=true;result.textContent='PASS preview'
  };
- const origin='https://cold-trace-example-4173.app.github.dev';
+ const origin=a.pages.server;
  assert(a.openOnline('file:///Cold-Trace.html').server==='http://127.0.0.1:4173','offline server');
  assert(a.openOnline('http://192.168.1.23:4173/').server==='http://192.168.1.23:4173','LAN server');
  assert(a.openOnline('https://team.github.io/game/').server==='','GitHub Pages manual server');
+ assert(a.openOnline(a.pages.origin+'/unrelated/').server==='','other projects keep their own configuration');
  assert(a.openOnline(origin+'/index.html?preview=private').server===undefined,'automatic Codespace server');
  if(capture==='codespaces')return preview();
+ if(!['host','lobby','match'].includes(capture)){
+  assert(a.openOnline(a.pages.origin+a.pages.path).server===origin,'project page preselects the Codespace');
+  if(capture==='pages')return preview();
+  let destination;
+  a.squad.page.assign=link=>{destination=link};
+  window.TestSocket.failNext=true;
+  a.connect('وارد');flush();
+  if(capture==='retry')return preview();
+  a.click('netDirect');
+  assert(destination===origin+'/'&&!hub.rooms.size,'direct link after failed handshake')
+ }
  a.connect('وارد');flush();
  const room=hub.rooms.get(a.squad.code);
  assert(room&&a.link()===origin+'/#squad='+room.code,'clean invite without query parameters');
@@ -97,5 +114,5 @@ function run(){
  assert(b.squad.room.host===b.squad.id,'host migration');
  b.leave();flush();
  assert(!hub.rooms.size&&a.storage()===first&&b.storage()===second,'cleanup and campaign isolation');
- result.textContent='PASS two clients · Codespaces UI, WSS URL, invite, ready, three maps, movement, markers, firing, smoke, revive, results, replay, host migration, saves'
+ result.textContent='PASS two clients · Pages host, Codespaces guest, WSS URL, invite, ready, three maps, movement, markers, firing, smoke, revive, results, replay, host migration, saves'
 }

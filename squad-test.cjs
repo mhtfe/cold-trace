@@ -124,7 +124,14 @@ async function checkHTTP(){
  assert.deepEqual(serverOrigins(env),['https://team.github.io',url]);
  assert.deepEqual(serverOrigins({}),[]);
  assert.equal(codespaceOrigin({...env,GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'dev.example',PORT:'9000'}),'https://cold-trace-example-9000.dev.example');
- const server=createServer(serverOrigins(env)),streams=[];
+ const pages=require('./online-config.js');
+ const host={CODESPACE_NAME:new URL(pages.server).hostname.split('-4173.')[0],GITHUB_REPOSITORY:'MHTFE/cold-trace'};
+ assert.equal(codespaceOrigin(host),pages.server);
+ assert.deepEqual(serverOrigins(host),['https://mhtfe.github.io',pages.server]);
+ assert.deepEqual(serverOrigins({CODESPACE_NAME:host.CODESPACE_NAME}),[pages.origin,pages.server]);
+ assert.deepEqual(serverOrigins({...host,ALLOWED_ORIGINS:'https://custom.example'}),['https://custom.example',pages.server]);
+ assert.deepEqual(serverOrigins({GITHUB_REPOSITORY:host.GITHUB_REPOSITORY}),[]);
+ const server=createServer(serverOrigins(host)),streams=[];
  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function request(path,origin=''){
   const writes=[];
@@ -152,13 +159,16 @@ async function checkHTTP(){
  }
  try{
   await request('/').wait(/src="online\.js"/);
-  await request('/health').wait(/"protocol":1/);
+  const health=await request('/health').wait(/"protocol":1/);
+  assert(health.includes('"version":"'+require('./package.json').version+'"'));
   await request('/squad-rooms.cjs').wait(/404 Not Found/);
   await request('/cold-trace.log').wait(/404 Not Found/);
   await request('/.devcontainer/devcontainer.json').wait(/404 Not Found/);
   await request('/squad','https://other-4173.app.github.dev').wait(/403 Forbidden/);
   await request('/squad',url.replace('4173','4174')).wait(/403 Forbidden/);
-  const a=request('/squad',url),b=request('/squad',url);
+  await request('/squad','https://other.github.io').wait(/403 Forbidden/);
+  await request('/squad','https://mhtfe.github.io.invalid').wait(/403 Forbidden/);
+  const a=request('/squad',pages.origin),b=request('/squad',pages.server);
   await a.wait(/101 Switching Protocols/);await b.wait(/101 Switching Protocols/);
   a.send({v:1,type:'create',name:'آرمان'});
   const result=await a.wait(/"type":"joined"/);
@@ -168,7 +178,7 @@ async function checkHTTP(){
   a.send({type:'start'});await b.wait(/"type":"frame"/);
   a.send({type:'input',round:1,action:'shot',x:-1.4,z:15.8,y:0,yaw:0,pitch:0,height:1.67,lean:0,gun:0});
   await b.wait(/"type":"shot"/);
-  console.log('PASS Codespaces config, forwarded origin, HTTP and two upgraded streams sharing a round in memory')
+  console.log('PASS GitHub Pages and Codespaces sharing a round via HTTP upgrade in memory, other origins refused')
  }finally{
   for(const s of streams)s.destroy();
   server.shutdown()

@@ -14,7 +14,7 @@ window.onerror=(msg,url,line)=>parent.failure(msg+' line '+line);
 </script>`).replace('</body>',`<script>
 lockMouse=initSound=()=>{};settings.voices=0;settings.quality=0;resize();
 window.testing={
- squad,save,player:()=>player,mode:()=>mode,frame:()=>{seconds+=.05;if(mode==='play')tick(.05)},
+ squad,save,pages:SQUAD_PAGES,player:()=>player,mode:()=>mode,frame:()=>{seconds+=.05;if(mode==='play')tick(.05)},
  key:input,click:id=>$(id).click(),leave:squadLeave,fire:shoot,link:squadLink,send:squadSend,
  storage:()=>JSON.stringify([...testStorage].filter(([k])=>k.startsWith('coldtrace.story'))),
  openOnline:href=>{

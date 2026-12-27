@@ -2,6 +2,8 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {SquadRooms}=require('./squad-rooms.cjs');
 const {attachSockets}=require('./squad-socket.cjs');
+const pages=require('./online-config.js');
+const {version}=require('./package.json');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const files=new Set(['index.html','Cold-Trace.html','style.css','QA.html','qa-browser.js',
@@ -15,8 +17,16 @@ function codespaceOrigin(env=process.env,port=Number(env.PORT)||GAME_PORT){
  return 'https://'+name.toLowerCase()+'-'+port+'.'+domain.toLowerCase()
 }
 function serverOrigins(env=process.env){
- const configured=(env.ALLOWED_ORIGINS||'').split(',').map(o=>o.trim());
- return [...configured,codespaceOrigin(env)].filter(Boolean)
+ const configured=(env.ALLOWED_ORIGINS||'').split(',').map(o=>o.trim()).filter(Boolean);
+ const forwarded=codespaceOrigin(env);
+ // A Pages WebSocket carries the site's origin without the repository path.
+ // Keep an explicit allowlist authoritative and never trust all of github.io.
+ if(forwarded&&!configured.length){
+  const repo=/^([a-z0-9][a-z0-9-]{0,38})\/[a-z0-9_.-]+$/i.exec(env.GITHUB_REPOSITORY||'');
+  if(repo)configured.push('https://'+repo[1].toLowerCase()+'.github.io');
+  else if(forwarded===pages.server)configured.push(pages.origin)
+ }
+ return [...new Set([...configured,forwarded].filter(Boolean))]
 }
 function createServer(origins=serverOrigins()){
  const hub=new SquadRooms();
@@ -25,7 +35,7 @@ function createServer(origins=serverOrigins()){
   res.setHeader('Cache-Control','no-cache');
   if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end();
   const file=req.url.split('?')[0].slice(1)||'index.html';
-  if(file==='health')return res.writeHead(200,{'Content-Type':'application/json'}).end('{"ok":true,"protocol":1}');
+  if(file==='health')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true,protocol:1,version}));
   if(!files.has(file))return res.writeHead(404).end();
   fs.readFile(path.join(__dirname,file),(err,data)=>{
    if(err)return res.writeHead(404).end();
