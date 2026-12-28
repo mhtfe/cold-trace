@@ -10,7 +10,7 @@ function placeArchive(){
  }));
  const distance=p=>Math.min(...nodes.map(n=>dist(n,p)));
  spots.sort((a,b)=>distance(b)-distance(a));
- const {x,z}=spots[0],o=group(stage,x,0,z);
+ const {x,z}=special.course?.cache||spots[0],o=group(stage,x,0,z);
  box(o,0,.47,0,1.04,.91,.76,nylon);
  box(o,0,1,0,.75,.19,.56,lit(0x74c9ff));glow(o,0,1.25,0,3.8,0x378bff);
  label(o,'ARCHIVE',0,.66,.392,.99,.31,'#85ceff','#122332');archive={x,z,o}
@@ -49,7 +49,6 @@ function journal(){
  })
 }
 const icons={
- team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M15 5a3 3 0 0 1 0 6m2 2c4 1 5 4 5 8"/>',
  play:'<path fill="currentColor" d="M5 3l15 9-15 9z"/>',
  book:'<path d="M2 5l9 1v15l-9-2zm20 0-9 1v15l9-2z"/>',
  gear:'<circle cx="12" cy="12" r="4"/><path d="M10 2h4l1 3 3 1 3 0 1 4-2 2 2 3-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-3-2-2 1-4 3 0 3-1z"/>',
@@ -64,16 +63,20 @@ function resize(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,[.72,1,1.5][settings.quality])*resolution);
  renderer.setSize(innerWidth,innerHeight);
  for(let c of [camera,gunCam]){c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix()}
- if(sun)sun.castShadow=mode!=='home'&&settings.quality>0
+ if(sun){
+  sun.castShadow=mode!=='home'&&settings.quality>0;
+  const px=settings.quality===2?2048:1536;
+  if(sun.shadow.mapSize.x!==px){
+   sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(px,px)
+  }
+ }
 }
 window.addEventListener('resize',resize);
 
 function home(){
- if(mini==='squad')squadDisconnect();
- $('squadHud').hidden=$('teamTags').hidden=true;
  finishScene();
  if(special.phone)special.phone.removeFromParent();
- endLayers();mode='home';mini='';kitReturn=null;closePanel();$('hud').hidden=true;$('home').hidden=false;
+ endLayers();special={};ground=null;mode='home';mini='';closePanel();$('hud').hidden=true;$('home').hidden=false;
  audio?.suspend();stopSpeech();menuScene();dressWard();resize();navigation()
 }
 function navigation(){
@@ -83,8 +86,6 @@ function navigation(){
  $('language').textContent=L('فارسی','English');$('language').onclick=setLanguage;
  $('nav').replaceChildren(
  button(save.started?L('Continue','ادامهٔ داستان'):L('Start campaign','شروع داستان'),()=>brief(save.index,true),true,'play','ENTER'),
- button(L('Online co-op','بازی آنلاین'),()=>squadMenu(),false,'team','2–4'),
- button(L('Class demo','اجرای کلاسی'),()=>practice('demo'),false,'play'),
  button(L('Challenges','چالش‌ها'),challengeMenu,false,'play'),
  button(L('Chapters & clues','فصل‌ها و سرنخ‌ها'),chapters,false,'book'),
  button(L('Armory & range','تجهیزات و میدان تمرین'),workbench,false,'gear'),
@@ -114,7 +115,7 @@ function brief(index,cont=false){
  const evidence=save.files.length?tr(archives[save.files.at(-1)]):tr(campaign[m.ch][4]).split(/[.؟]/)[0]+'.';
  const recap=cont&&save.started?'<div class="recap">'+L('Previously · ','آنچه گذشت • ')+evidence+' '+signal+' '+L('Next objective — ','هدف بعدی، ')+tr(m.goal)+'.</div>':'';
  panel(L('CHAPTER ','فصل ')+digits(pad(m.ch+1))+' &nbsp; / &nbsp; '+tr(m.area)+' &nbsp; · &nbsp; '+m.time,tr(m.name),
- recap+'<p>'+tr(campaign[m.ch][4])+'</p><div class="meta">'+L('OPERATION ','عملیات ')+digits(m.step+1)+'/5  ·  <b>'+tr(m.goal)+'</b></div><p>'+instructions(m)+'</p>',
+ travelCard(index)+recap+'<p>'+tr(campaign[m.ch][4])+'</p><div class="meta">'+L('OPERATION ','عملیات ')+digits(m.step+1)+'/5  ·  <b>'+tr(m.goal)+'</b></div><p>'+instructions(m)+'</p>',
  [button(cont&&save.cp?L('From checkpoint','ادامه از ذخیره'):L('Deploy','ورود به عملیات'),()=>start(index,cont),true,'play','ENTER'),button(L('Back','بازگشت'),closePanel)])
 }
 function release(){
@@ -123,7 +124,6 @@ function release(){
 }
 
 function pauseMenu(){
- if(mini==='squad')return squadPause();
  const training=!!mini;
  panel(L('OPERATION ','عملیات ')+digits(mission.step+1)+'/5  • '+tr(mission.area),L('Paused','توقف'),
  '<p>'+(training?L('Practice is separate from the campaign.','تمرین از داستان اصلی جداست.'):instructions(mission))+'</p><div class="meta">'+saveStatus()+'</div>',
@@ -157,18 +157,18 @@ function start(index,cont=false){
  stopSpeech();window.speechSynthesis?.resume();
  mode='play';$('hud').hidden=false;$('home').hidden=true;closePanel();initSound();lockMouse();
  const ch=Math.floor(index/5);mission=route(ch,index%5);
- kit=mini==='squad'?'none':kitReturn||save.kit;
+ kit=save.kit;
  if(!mini){if(!cont||save.index!==index)save.cp=null;save.index=index;save.started=true;commit()}
- archive=null;configure();resetActor();planScene();arena();resize();
- if(cont&&!mini)restore(save.cp);
+ archive=null;configure();resetActor();planScene(!!(cont&&!mini&&save.cp&&!save.cp.courseRevision));arena();resize();
+ if(cont&&!mini){restore(save.cp);moveDeparture(1)}
  camera.fov=settings.fov;camera.position.copy(eye());
  movement(0);atmosphere(0,seconds);hud();
- if(mini==='squad'){last=performance.now();return}
  if(special.opening&&cont&&save.cp&&phase>0){special.opening=false;special.phone.visible=special.glass.visible=special.van.visible=false;if(special.tapeDrop)special.tapeDrop.visible=false}
  if(!mini&&mission.step===0&&!(cont&&save.cp))startScene(ch);
  if(movie){last=performance.now();return}
  if(special.opening)radio('Lena|Dad. Count backwards.');
  else if(!mini&&mission.step%2===0&&mission.type!=='I'&&mission.type!=='F')radio(mission.line);
+ else if(mini==='rush')tell(L('Race through five gates','از پنج حلقه عبور کن'),2.1);
  else tell(mini?L('RANGE • ESC TO LEAVE','میدان تمرین • خروج با Esc'):tr(mission.area)+' / '+mission.time,3);
  last=performance.now()
 }
@@ -243,7 +243,7 @@ function objectives(dt){
  alarmTime-=dt;
  if(alarmTime<=0){
  tell(L('Alarm tripped • continue to relay','نیروی کمکی رسید • به رله برس'));sound(871,.76,.24,false,253);
- for(let x of [-10,10])spawnGuard(x,-24,false);
+ if(special.course)reinforce(nodes[1],2);else for(let x of [-10,10])spawnGuard(x,-24,false);
  noiseAt(player.x,player.z,85)
  }}
  if(actionTick(dt))return;
@@ -274,19 +274,23 @@ function objectives(dt){
  if(progress>=1){
  progress=0;keys.KeyE=false;
  if(n.exit){if(s.final)beginRide();else endMission(true);return}
- interact();if(mini==='demo'&&phase===nodes.length)finishPractice()
+ interact()
  }
  }
  }else{
  progress=0;if(guards.some(g=>!g.dead&&!g.boss&&g.detect<1&&dist(player,g)<2.05))text=tag('KeyV')+L(' SILENT TAKEDOWN',' از پا درآوردن')
  }
  if(!text&&!n.exit&&range>3.1&&score.elapsed>3)text=actionHint();
+ if(!text&&n.exit&&range>2.8&&range<28&&connectedExit()){
+  text=tag('ShiftLeft')+' + '+tag('KeyW')+L(' through the exit to continue directly to ',' از خروجی مستقیم برو به ')+placeTitle(s.i+1)
+ }
  $('prompt').innerHTML=text
 }
 function endMission(won){
  if(mode!=='play')return;
  if(isChallenge())return challengeResult(won);
- mode=won?'complete':'failed';release();stopSpeech();
+ const advance=won&&connectedExit()&&keys.ShiftLeft&&keys.KeyW;
+ if(!advance){mode=won?'complete':'failed';release();stopSpeech()}
  const i=mission.ch*5+mission.step;
  if(!won){
  panel(L('CHECKPOINT','آخرین ذخیره'),L('Signal lost','سیگنال قطع شد'),'<p>'+tr(mission.goal)+' • '+L('Use smoke and cover. Heal with ','از دود و پناه استفاده کن. درمان با ')+tag('KeyH')+'</p>',
@@ -297,7 +301,8 @@ function endMission(won){
  save.records[i]=Math.min(prev||Infinity,duration);
  save.cp=null;save.best=Math.max(save.best,i+1);save.index=Math.min(i+1,89);save.time+=duration;save.kills+=score.kills;
  commit();sound(430,.52,.21,false,890);
- const stats='<div class="meta">'+L('Time ','زمان ')+digits(duration)+'s • '+L('Previous best ','رکورد قبلی ')+digits(prev||'—')+' • '+L('Accuracy ','دقت ')+digits(Math.min(100,Math.round(score.hits*100/Math.max(1,score.shots))))+'% • '+digits(score.kills)+L(' down',' از پا درآمده')+' • '+(alerted?L('Detected','شناسایی شدی'):L('Undetected','بی‌صدا'))+'<br>'+L('Files ','سرنخ‌ها ')+digits(save.files.length)+'/18 • '+L('Side objectives ','اهداف فرعی ')+digits(save.side.length)+'/18</div>';
+ if(advance)return enterNextRoad(i,duration);
+ const stats=(i<89?travelCard(i,true):'')+'<div class="meta">'+L('Time ','زمان ')+digits(duration)+'s • '+L('Previous best ','رکورد قبلی ')+digits(prev||'—')+' • '+L('Accuracy ','دقت ')+digits(Math.min(100,Math.round(score.hits*100/Math.max(1,score.shots))))+'% • '+digits(score.kills)+L(' down',' از پا درآمده')+' • '+(alerted?L('Detected','شناسایی شدی'):L('Undetected','بی‌صدا'))+'<br>'+L('Files ','سرنخ‌ها ')+digits(save.files.length)+'/18 • '+L('Side objectives ','اهداف فرعی ')+digits(save.side.length)+'/18</div>';
  if(i===89){
  panel(L('EPILOGUE / SIX MONTHS LATER','شش ماه بعد'),L('Home','خانه'),'<p>'+L('The tram doors close. For the first time in eighteen hours, neither of us has to run.','در کابین بسته می‌شود. برای اولین بار در هجده ساعت گذشته مجبور نیستیم بدویم.')+'</p><p>'+L('At the hearing Lena plays all eleven seconds. I tell the families what I did. Nobody applauds.','لنا در جلسهٔ تحقیق هر یازده ثانیه را پخش می‌کند. به خانواده‌ها می‌گویم چه کردم. کسی دست نمی‌زند.')+'</p><p>'+L('Outside, Lena hands me her headphones. A tram bell, then two people laughing on their way home.','بیرون، لنا هدفونش را به من می‌دهد. صدای زنگ ترامواست و بعد خندهٔ دو نفر که به خانه برمی‌گردند.')+'</p>'+stats,[button(L('End campaign','پایان داستان'),home,true)],null);return
  }
@@ -308,7 +313,7 @@ function endMission(won){
  [button(L('Shadow','سایه'),()=>pick('shadow'),true),button(L('Armor','زره'),()=>pick('armor')),button(L('Ordnance','مهمات'),()=>pick('ordnance'))],null);
  if(mission.step===4&&save.tools.length===0){
  const tool=k=>{save.tools.push(k);commit();rewards()};
- panel(L('ROUTE REWARD','پاداش مسیر'),L('Choose a tool','انتخاب ابزار'),'<p>'+L('A pass opens a service lift at the southeast edge. The receiver locates all patrols on the tactical map.','کارت، آسانسور خدماتی در جنوب شرقی را باز می‌کند. گیرنده جای همهٔ گشت‌ها را روی نقشه نشان می‌دهد.')+'</p>',[button(L('Service pass','کارت خدمات'),()=>tool('pass'),true),button(L('Receiver','گیرنده'),()=>tool('decoder'))],null)
+ panel(L('ROUTE REWARD','پاداش مسیر'),L('Choose a tool','انتخاب ابزار'),'<p>'+L('A pass unlocks the marked service lift. The receiver locates all patrols on the tactical map.','کارت، آسانسور خدماتی روی نقشه را باز می‌کند. گیرنده جای همهٔ گشت‌ها را روی نقشه نشان می‌دهد.')+'</p>',[button(L('Service pass','کارت خدمات'),()=>tool('pass'),true),button(L('Receiver','گیرنده'),()=>tool('decoder'))],null)
  }else rewards()
  }else{
  const m=route(mission.ch,mission.step+1);
@@ -327,11 +332,13 @@ function hud(){
  $('loot').innerHTML=loot?tag('KeyT')+' '+L('Take ','برداشتن ')+weaponName(loot.weapon):'';
  $('map').hidden=!keys.Tab;
  if(keys.Tab)drawMap(n);
+ drawRadar(n);
  if(keys.Tab&&settings.toggleMap)shooting=false;
- const goal=currentTask(n)||(n.exit?(m.type==='F'?L('Rescue Lena','نجات لنا'):L('Reach extraction','به خروجی برس')):tr(m.goal));
+ const goal=currentTask(n)||(n.exit?(m.type==='F'?L('Rescue Lena','نجات لنا'):special.course?L('Exit to ','خروج به ')+placeTitle(special.i+1):L('Reach extraction','به خروجی برس')):tr(m.goal));
  const training=mini==='range'||mini==='reward';
- html('mission','<small>'+L('CH ','فصل ')+digits(pad(m.ch+1))+' / '+tr(m.area)+'  ·  '+digits(m.step+1)+'/5</small><br>'+(training?L('Practice • shoot the targets','تمرین • به سیبل‌ها شلیک کن'):goal+(n.exit?'':' <b>'+digits(phase)+'/'+digits(nodes.length)+'</b>'))+(alarmTime>0?'<br>'+L('ALARM IN ','هشدار تا ')+digits(Math.ceil(alarmTime))+'s':''));
+ html('mission','<small>'+L('CH ','فصل ')+digits(pad(m.ch+1))+' / '+(mini?tr(m.area):placeTitle(special.i))+'  ·  '+digits(m.step+1)+'/5</small><br>'+(training?L('Practice • shoot the targets','تمرین • به سیبل‌ها شلیک کن'):goal+(n.exit?'':' <b>'+digits(phase)+'/'+digits(nodes.length)+'</b>'))+(alarmTime>0?'<br>'+L('ALARM IN ','هشدار تا ')+digits(Math.ceil(alarmTime))+'s':''));
  const bearing=(Math.round(-p.yaw*180/pi)%360+360)%360;
+ $('hud').classList.toggle('survival',mini==='siege');
  html('compass','·  ┊  ·  '+['N','NE','E','SE','S','SW','W','NW','N'][Math.round(bearing/45)]+' <b>'+digits(String(bearing).padStart(3,'0'))+'°</b>  ·  ┊  ·');
  html('health','<b>+</b> <strong>'+digits(Math.ceil(p.hp))+'</strong> <small>'+(p.shield>0?L('ARMOR ','زره ')+digits(Math.ceil(p.shield)):L('HP','سلامت'))+'</small><div class="bar"><i style="width:'+Math.ceil(p.hp)+'%"></i></div><div class="bar"><i style="background:#ffa87a;width:'+Math.ceil(p.stamina)+'%"></i></div><small>'+tag('KeyH')+L(' MED  ',' درمان ')+digits(p.med)+'</small>');
  html('ammo','<small>'+weaponName(selected)+'</small><br><strong>'+digits(pad(a[0]))+'</strong> / '+digits(a[1])+'<br><small>'+tag('KeyG')+L(' FRAG ',' انفجاری ')+digits(p.frag)+' &nbsp; '+tag('KeyQ')+L(' SMOKE ',' دود ')+digits(p.fog)+'</small>');
@@ -347,13 +354,13 @@ function hud(){
  const v=V(place.x,(place.y||0)+(n.boss?2.36:2.22),place.z).project(camera);
  const target=$('target'),behind=v.z>1||v.z< -1;
  target.hidden=!!(training||special.ride);
+ target.classList.toggle('pursuit',mini==='siege'&&!behind);
  target.style.left=(behind?(v.x>0?6:94):clamp(50+v.x*50,6,94))+'%';
  target.style.top=(behind?52:clamp(50-v.y*50,22,78))+'%';
  const marker=special.i===0&&!mini&&phase===2?'✷':n.exit?(m.type==='F'?'✚':'➜'):n.boss?'⊕':hold>0?'⬡':({I:'▤',S:'ϟ',D:'✷',R:'✚',B:'✷',H:'⬡',K:'⊕',F:'✚',E:'⚙'})[m.type];
  target.dataset.symbol=marker;
  target.textContent=(behind?L('TURN ','برگرد '):'')+((n.y||0)>p.y+2?'↑ ':(n.y||0)<p.y-2?'↓ ':'')+digits(Math.ceil(dist(player,place)))+L(' M',' متر');
  if(isChallenge())challengeHud();
- if(mini==='squad')squadHud();
  preview()
 }
 function tick(dt){
@@ -361,7 +368,6 @@ function tick(dt){
  ambience(dt);
  score.elapsed+=dt;messageTime-=dt;voiceTime-=dt;captionTime-=dt;saveLabel-=dt;hurt=Math.max(0,hurt-dt*1.5);hit-=dt;noiseTime-=dt;runSpeech();
  movement(dt);updateFX(dt);
- if(mini==='squad'){squadTick(dt);hud();displayWorld(dt);return}
  if(mode==='play'&&special.ride<=4)enemies(dt);
  if(mode==='play'){objectives(dt);if(mode==='play'){hud();displayWorld(dt)}}
 }
@@ -387,13 +393,14 @@ function frame(now){
 }
 
 function drawMap(target){
- const scale=mini==='squad'?7:special.district?3.5:9.2;
+ const scale=special.district?3.5:9.2;
  const c=$('map').getContext('2d');
  c.fillStyle='#081217';c.fillRect(0,0,520,640);c.save();c.translate(260,314);
  c.strokeStyle='#25333a';c.lineWidth=1;
  for(let i=-6;i<=6;i++){
  c.beginPath();c.moveTo(i*46,-269);c.lineTo(i*46,269);c.moveTo(-211,i*46);c.lineTo(211,i*46);c.stroke()
  }
+ paintCourse(c,scale);
  c.lineWidth=2;c.strokeStyle='#78949a';c.strokeRect(-224,-269,448,538);
  if(special.hotel){
  c.fillStyle='#be9043';c.fillRect(-7.5*scale,3*scale,3*scale,7*scale);c.fillRect(7.5*scale,3*scale,scale,scale);
@@ -430,34 +437,46 @@ function drawMap(target){
  c.restore()
  }
  for(let s of supplies)if(s.o.visible&&here(s))dot(s,'#71e6cc',6);
- for(let g of guards)if(!g.dead&&here(g)&&(special.flags.scan||save.tools.includes('decoder')||g.detect>=1||dist(g,player)<10&&openLine(eye(),V(g.x,g.y+1.52,g.z),true)))dot(g,settings.colors?'#ffcd35':'#fb5147');
+ for(let g of guards)if(!g.dead&&here(g)&&(mini==='siege'||special.flags.scan||save.tools.includes('decoder')||g.detect>=1||dist(g,player)<10&&openLine(eye(),V(g.x,g.y+1.52,g.z),true)))dot(g,settings.colors?'#ffcd35':'#fb5147');
  if(daughter){
  dot(daughter.position,'#fbed96',7);c.fillStyle='#fbed96';c.fillText(L('Lena','لنا'),daughter.position.x*scale+9,daughter.position.z*scale+12)
  }
- if(mini==='squad')squadMapIcons(c,scale,dot);
- else dot(target,settings.colors?'#5ea1ff':'#ff732d',11);if(mini!=='squad')dot(target,'#fff',3);
+ dot(target,settings.colors?'#5ea1ff':'#ff732d',11);dot(target,'#fff',3);
  if(pin&&mapLevel===pin.level)dot(pin,'#b871ed',9);
  if(keys.Tab&&mapCursor){c.strokeStyle='#fff';c.strokeRect(mapCursor.x*scale-6,mapCursor.z*scale-6,12,12)}
  c.textAlign='center';c.font='bold 21px Tahoma';c.fillStyle='#ffcd75';
  if(special.side&&here(special.side))c.fillText('★',special.side.x*scale,special.side.z*scale+7);
+ if(special.course&&!mini){
+  const out=special.district.exit;
+  c.font='bold 14px Tahoma';c.fillStyle='#bcf3ce';
+  c.fillText(placeTitle(special.i+1),out.x*scale,out.z*scale-15,210)
+ }
  if(!target.exit&&special.district&&!isChallenge()){
  const out=special.district.exit;
  c.fillStyle='#bcf3ce';c.fillText('➜',out.x*scale,out.z*scale+6)
  }
  c.textAlign='left';c.fillStyle='white';c.font='15px Tahoma';
- if(mini!=='squad')c.fillText((here(target)?'':mapLevel?'↓ ':'↑ ')+L('F','ط ')+digits((target.y||0)>2?1:0),target.x*scale+11,target.z*scale);
+ c.fillText((here(target)?'':mapLevel?'↓ ':'↑ ')+L('F','ط ')+digits((target.y||0)>2?1:0),target.x*scale+11,target.z*scale);
  if(special.meet){dot(special.meet,'#fef5cb',11);c.fillStyle='#fff';c.fillText(L('Meet','دیدار'),special.meet.x*scale+13,special.meet.z*scale)}
  if(special.shortcut)dot(special.shortcut,'#99ffc9',9);
  c.translate(player.x*scale,player.z*scale);c.rotate(-player.yaw);
  c.fillStyle='#d3f0ff28';c.beginPath();c.moveTo(0,0);c.lineTo(-67,-98);c.lineTo(67,-98);c.fill();
  c.fillStyle='white';c.beginPath();c.moveTo(0,-12);c.lineTo(8,9);c.lineTo(0,5);c.lineTo(-8,9);c.fill();c.restore();
- c.font='bold 17px Consolas, monospace';c.fillStyle='#e7e6dc';c.fillText(tr(mission.area)+'   /   '+pad(mission.ch+1),47,29);
+ c.font='bold 17px Consolas, monospace';c.fillStyle='#e7e6dc';c.fillText((mini?tr(mission.area):placeTitle(special.i))+'   /   '+pad(mission.ch+1),47,29);
 
+ if(!mini){
+  c.font='bold 14px Tahoma';c.fillStyle='#b8dad4';
+  c.fillText(L('Operation ','عملیات ')+digits(special.i+1)+' / '+digits(90),47,587);
+  const w=265;
+  c.fillStyle='#273e49';c.fillRect(207,580,w,4);c.fillStyle='#58b7a4';
+  c.fillRect(207,580,w*special.i/90,4);
+  c.fillStyle='#ff923a';c.fillRect(207+w*special.i/90,578,3,8)
+ }
+ c.font='bold 17px Consolas, monospace';c.fillStyle='#e7e6dc';
  c.fillText('N ↑',442,29);c.fillText(keyText('KeyM')+'  '+L('Floor ','طبقه ')+digits(mapLevel||0),308,29);
- if(mini==='squad'){c.fillStyle='#73efca';c.fillText(L('● SQUAD','● هم‌تیمی'),47,614);c.fillStyle='#ffb152';c.fillText(L('● PING','● نشان'),215,614);c.fillStyle='#ff8574';c.fillText(L('▲ HOSTILE','▲ دشمن'),355,614);return}
  c.fillStyle=settings.colors?'#9ccfff':'#ff944d';c.fillText(L('● OBJECTIVE','● هدف'),47,614);c.fillStyle='#71e6cc';c.fillText(L('■ SUPPLY','■ تدارکات'),205,614);c.fillStyle=settings.colors?'#ffcd35':'#fb6859';c.fillText(L('▲ CONTACT','▲ دشمن'),353,614)
 }
-home();draw();$('loading').hidden=true;requestAnimationFrame(frame);squadInvite();
+home();draw();$('loading').hidden=true;requestAnimationFrame(frame);
 function cluePhoto(cv){
  const id=+cv.dataset.clue,g=cv.getContext('2d'),has=save.files.includes(id),r=random(id+77);
  g.fillStyle=has?'#b9b59f':'#293239';g.fillRect(0,0,248,102);

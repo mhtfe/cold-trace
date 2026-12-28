@@ -1,21 +1,23 @@
 'use strict';
-let challengeMap=2;
+let challengeMap=25;
 function isChallenge(){return mini==='siege'||mini==='rush'}
 function challengeMenu(){
  panel(L('FIELD OPERATIONS','عملیات مستقل'),L('Challenges','چالش‌ها'),
  '<div id="arenas"></div><p>'+L('Survival • Clear five waves. New patrols approach from several streets. Collect their weapons and recover between waves.','بقا • پنج موج از چند مسیر می‌آیند. بین موج‌ها مهمات و سلامتی بگیر و سلاح‌های افتاده را امتحان کن.')+'</p><p>'+L('Against the clock • Run through five beacons in 85 seconds. Each guard defeated adds three seconds.','مسابقه با زمان • در ۸۵ ثانیه از پنج حلقه عبور کن. با هر نگهبان که از پا درمی‌آوری سه ثانیه وقت اضافه می‌گیری.')+'</p>',
  [button(L('Survival','بقا'),()=>challengeStart('siege'),true),button(L('Against the clock','مسابقه با زمان'),()=>challengeStart('rush')),button(L('Back','بازگشت'),closePanel)],closePanel);
- const names=pairs('Rain district~شهر بارانی|Northwater~بندر|North ridge~کوهستان');
- [2,31,66].forEach((index,i)=>$('arenas').append(button(names[i],()=>{challengeMap=index;challengeMenu()},challengeMap===index)))
+ const names=pairs('Milad Boulevard~بلوار میلاد|Pine checkpoint~ایست بازرسی جنگلی|Rain district~شهر بارانی|Northwater~بندر|North ridge~کوهستان');
+ [25,58,2,31,66].forEach((index,i)=>$('arenas').append(button(names[i],()=>{challengeMap=index;challengeMenu()},challengeMap===index)))
 }
 function challengeStart(id){
- mini=id;kitReturn=null;
+ if(id!=='siege'&&id!=='rush')return;
+ mini=id;
  start(challengeMap);player.shield=50;
  switchGun(viewWeapon);
  if(mini==='siege')launchWave();
  hud()
 }
 function raceCourse(){
+ if(special.course)return streetCourse(special.course);
  const rooms=special.district.rooms;
  return [rooms[3],rooms[4],rooms[6],rooms[1],rooms[0]].map(({x,z})=>({x,z}))
 }
@@ -36,9 +38,16 @@ function launchWave(){
  s.wave++;s.delay=0;s.next=0;
  player.hp=Math.min(100,player.hp+30);
  for(const [i,w] of weapons.entries())ammo[i][1]=Math.min(w.res,ammo[i][1]+w.mag*2);
- reinforce(player,s.wave+2);
+ if(s.golden&&s.wave===1){
+  for(const [x,z] of [[-1.42,52.7],[2.43,46.6],[-4.8,39.2]]){
+   const g=spawnGuard(x,z,false);
+   g.last={x:player.x,z:player.z};g.next=2;g.search=12;g.detect=.78;
+   g.facing=Math.atan2(player.x-x,player.z-z)
+  }
+ }else reinforce(player,s.wave+2);
  if(s.wave===5)guards.at(-1).hp=260;
- tell(L('Wave ','موج ')+digits(s.wave)+' / '+digits(5),2.2)
+ if(s.wave>1)tell(L('Wave ','موج ')+digits(s.wave)+' / '+digits(5),2.2);
+ else messageTime=0
 }
 function challengeTarget(){
  if(mini==='rush')return nodes[phase]||player;
@@ -80,7 +89,8 @@ function challengeHud(){
  const title=mini==='rush'?L('Against the clock','مسابقه با زمان'):L('Survival','بقا');
  $('mission').innerHTML='<small>'+tr(mission.area)+'</small><br>'+title+' • '+digits(mini==='rush'?Math.min(5,phase+1):s.wave)+'/5';
  $('target').hidden=challengeTarget()===player;
- $('target').dataset.symbol=mini==='rush'?'◎':'⊕'
+ $('target').dataset.symbol=mini==='rush'?'◎':'⊕';
+ if(mini==='siege'&&$('target').classList.contains('pursuit'))$('target').textContent=''
 }
 function challengeResult(won){
  const id=mini;

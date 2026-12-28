@@ -3,7 +3,7 @@ let special={},vault=null,lean=0,grenadeGuide,wallNear=false,lastDamage=null;
 const sideEN=['Photograph the getaway plate','Restore the tram clock','Find the payroll stamp','Play Finch’s message','Mark the ninth flat','Collect Ross’s letter','Find the red cassette','Recover the boy’s drawing','Match the boat number','Photograph the toll receipt','Save the news log','Check the truck log','Return the rescue beacon','Find the original paint','Scan all thirty signatures','Signal the valley','Read Lena’s notebook','Validate two tickets'];
 const sideFA='ثبت پلاک وانت|راه‌اندازی ساعت تراموا|پیدا کردن مهر حقوق|پخش پیام فینچ|علامت‌گذاری خانهٔ نهم|یافتن نامهٔ راس|پیدا کردن ضبط قرمز|بازیابی نقاشی پسر|تطبیق شمارهٔ قایق|ثبت رسید عوارض|نگهداری گزارش خبر|بررسی دفتر کامیون|بازیابی چراغ امداد|یافتن رنگ اصلی|ثبت سی امضا|علامت دادن به دره|خواندن دفتر لنا|ثبت دو بلیت'.split('|');
 const sideName=()=>L(sideEN[mission.ch],sideFA[mission.ch]);
-const indoor=p=>mini==='squad'?special.district.roofs.some(r=>Math.abs(p.x-r.x)<5&&Math.abs(p.z-r.z)<5):!!roomAt(p)||special.hotel&&Math.abs(p.x)<10&&p.z>=-8&&p.z<4&&(p.y||0)<3;
+const indoor=p=>!!roomAt(p)||special.hotel&&Math.abs(p.x)<10&&p.z>=-8&&p.z<4&&(p.y||0)<3;
 const surfaceHeight=(x,z,y=0)=>{
  const deck=special.deck;
  if(deck){
@@ -15,37 +15,43 @@ const surfaceHeight=(x,z,y=0)=>{
  if(Math.abs(x+6)<1.55&&z>=3&&z<=10)return Math.min(3.4,3.4*(10-z)/6.36);
  return y>=3.02&&Math.abs(x)<=10&&z>=-8&&z<=3.17?3.4:0
 };
-function planScene(){
+function planScene(legacy=false){
  const i=mission.ch*5+mission.step;
  special={i,hotel:i===1&&!mini,clinic:i===35&&!mini,final:i===89&&!mini,flags:{},timer:0,ride:0,cmd:'follow',stuck:0,regroup:0,targets:[],wait:0,track:0};
+ special.forest=i>=57&&i<=59;
+ if(isChallenge()&&special.forest){
+  mission.rows=['.p..c..#.','..T...p..','.c....#..','...o.c...','.#.p...T.','..c..o..p','...T..c..','.p.....+.','.+.#.....'];
+  mission.area=L('Pine checkpoint','ایست بازرسی جنگلی')
+ }
  if(!mini||isChallenge())special.district=districtPlan(mission);
+ special.legacy=legacy;
+ if(!legacy&&((!mini&&!storySets.includes(i))||(isChallenge()&&i===25))){
+  coursePlan(mission,special.district);
+  special.boulevard=itinerary[i].kind==='v';
+  special.golden=isChallenge()&&i===25;
+  if(special.boulevard)player.pitch=.091;
+  if(special.golden)mission.area=L('Milad Boulevard','بلوار میلاد')
+ }
  if(i===35||i===88)special.deck=i===35?{x:-12,z:6}:{x:-15,z:-10};
  if(mini&&!isChallenge()||special.hotel||special.clinic){
  mission.rows=Array(9).fill('.........');
  if(!mini)mission.rows=['.p..c..p.','...c.o...','p.......p','.........','.........','.........','p.......p','..c...c..','.........'];
- else if(mini==='demo')mission.rows[6]='.c....p..'
  }
- special.opening=i===0&&mini!=='range'&&mini!=='reward';
- if(mini==='squad'){
-  special.district={...squadMap(squad.room.map),rooms:[],exit:{x:0,z:-36,exit:true}};
-  mission.type='O';special.opening=false
- }
+ special.opening=i===0&&!mini;
  vault=null;lean=0;lastDamage=null;holding='';mapLevel=null;pin=null;wallNear=false;
- if(mini==='demo'){mission.type='I';mission.goal='Trace her phone'}
 }
 function actorRoutePoints(){
  if(special.hotel)return [{x:4,z:0},{x:2,z:-3,y:3.4}];
  if(special.clinic)return [{...special.deck,y:2.4},{x:0,z:-5}];
  if(special.i===88)return [{x:10,z:15},{...special.deck,y:2.4}];
- if(mini==='demo')return [{x:-3,z:18},{x:2,z:9}];
  if(mini==='rush')return raceCourse();
  if(mini)return [];
- return districtRoute(mission,special.district)
+ return special.course?.points||districtRoute(mission,special.district)
 }
 function decorateMission(){
  const s=special,p=group(stage),m=mission;
  if(s.opening){
- getawayVan(s);
+ openingDressing(p);getawayVan(s);
  s.phone=group(camera,.21,-.19,-.46);box(s.phone,0,0,0,.164,.292,.021,ink);
  label(s.phone,'LENA',0,.08,.012,.143,.05,'#c2fff5','#182c35');
  s.wave=[];
@@ -101,7 +107,7 @@ function decorateMission(){
  box(s.cabin,0,3.54,0,.19,1.08,.22,gunmetal);
  }
  if(!mini&&!save.side.includes(m.ch)){
- const pos={x:m.ch%2?19:-19,z:-24};
+ const pos={...special.course?.extra};if(!s.course)Object.assign(pos,{x:m.ch%2?19:-19,z:-24});
  s.side=pos;pos.obj=group(stage,pos.x,0,pos.z);
  box(pos.obj,0,.6,0,.84,1.2,.67,0x354240);
  label(pos.obj,['RK 17','09:00','PAY','FINCH','09','ROSS','REC','+','17','11s','NEWS','LOG','SOS','BLUE','30','LIGHT','LENA','2x'][m.ch],0,1.25,.36,1.14,.47,'#ffe9ac','#654326');
@@ -116,12 +122,12 @@ function decorateMission(){
  if(mini==='reward')spawnGuard(14,8,false);
  }
  // Intermittent cover and distinct materials at the edge of every district.
- for(let x of [-18,18]){
+ if(!s.forest&&!s.course)for(let x of [-18,18]){
  box(p,x,.036,17,7,.055,3,m.region===1?steel:0x664c39);
  if(m.region===0)for(let k=0;k<5;k++)box(p,x-3+k*1.5,.071,17,.018,.01,3,ink)
  }
  if(save.tools.includes('pass')&&!mini){
- s.shortcut={x:19,z:22};box(p,19,1.34,22,2.7,2.68,.22,steel);label(p,'SERVICE',19,2.2,22.16,2.5,.51)
+ s.shortcut=s.course?.lift||{x:19,z:22};const {x,z}=s.shortcut;box(p,x,1.34,z,2.7,2.68,.22,steel);label(p,'SERVICE',x,2.2,z+.16,2.5,.51)
  }
  bake(p);trajectory()
 }
@@ -281,7 +287,7 @@ function teach(){
 }
 function missionTick(dt){
  const s=special,t=score.elapsed;
- s.timer+=dt;
+ s.timer+=dt;moveDeparture(dt);
  $('tip').textContent='';
  if(s.opening){
  s.thumb.rotation.z=.67+Math.sin(7*t)*.21;s.wave.forEach((v,i)=>v.scale.y=.006+.056*Math.abs(Math.sin(t*7+i*.42)));chaseVan(t);
@@ -314,7 +320,12 @@ function missionTick(dt){
  }
  if(s.shortcut&&dist(s.shortcut,player)<2.34&&player.z>18){
  $('tip').innerHTML=tag('KeyE')+L(' Service lift to north',' آسانسور خدماتی به شمال');
- if(keys.KeyE){keys.KeyE=false;player.z=-25}
+ if(keys.KeyE){
+  keys.KeyE=false;
+  const exit=serviceExit();
+  if(exit){player.x=exit.x??player.x;player.z=exit.z;player.y=player.vy=0}
+  else tell(L('Reach the nearby objective first','اول به هدف نزدیک برس'))
+ }
  }
  if(s.side&&dist(s.side,player)<2.5&&keys.KeyE){keys.KeyE=false;inspectSide()}
  if(mini==='range'||mini==='reward'){

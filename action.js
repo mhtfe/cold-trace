@@ -2,7 +2,7 @@
 function getawayVan(s){
  const van=s.van=group(stage,0,0,22.6),shell=group(van);
  van.rotation.y=-pi/2;
- const paint=material(0x192329),glass=material(0x223946);
+ const paint=streetSkin('van',0x222c30,'steel'),glass=streetSkin('windshield',0x273c44,'steel');
  const silhouette=new T.Shape();
  const outline=[[-2.31,.53],[-2.34,1.08],[-2.19,1.22],[-1.64,1.3],[-1.13,2.01],[-.9,2.1],[2,2.1],[2.19,1.94],[2.22,.53]];
  outline.forEach(([z,y],i)=>i?silhouette.lineTo(-z,y):silhouette.moveTo(-z,y));
@@ -21,6 +21,20 @@ function getawayVan(s){
   box(shell,side*1.091,1.29,-.23,.041,.045,.24,edge);
   box(shell,side*1.067,.72,.01,.073,.116,4.58,ink);
   box(shell,side*1.16,1.46,-1.34,.32,.176,.19,ink);
+  const u=side*1.081;
+  box(shell,u,1.943,.574,.024,.044,2.198,edge);
+  box(shell,u,1.815,.638,.048,.057,1.841,gunmetal);
+  box(shell,u,1.682,-.932,.043,.039,.917,ink);
+  box(shell,u,1.19,-.771,.04,.055,.254,edge);
+  box(shell,u,.845,-.865,.042,.024,1.03,edge);
+  box(shell,u,1.25,1.571,.036,1.33,.038,ink);
+  box(shell,u,.6,0,.111,.069,2.17,edge);
+  for(let j=0;j<5;j++)box(shell,u,1.52+j*.099,1.862,.027,.039,.41,ink);
+  for(let j=0;j<3;j++)box(shell,u,.775+j*.036,-1.92,.1,.036,.122,0xb87133);
+  for(let end of [-1,1])for(let n=0;n<13;n++){
+   const a=(n-6)*pi/13;
+   box(shell,side*1.088,.446+.517*Math.cos(a),end*1.506+.52*Math.sin(a),.139,.084,.144,0x0e1214).rotation.x=a
+  }
   box(shell,side*.769,1.003,-2.39,.423,.186,.06,lit(0xffecc9));
   box(shell,side*.482,1.31,2.261,.931,1.29,.067,0x20292d);
   box(shell,side*.48,1.606,2.308,.81,.47,.045,0x0c1820);
@@ -41,6 +55,11 @@ function getawayVan(s){
   cyl(hub,0,0,0,.457,.283,ink).rotation.z=pi/2;
   cyl(hub,side*.15,0,0,.29,.031,0x55595a).rotation.z=pi/2;
   cyl(hub,side*.171,0,0,.113,.035,0x25292e).rotation.z=pi/2;
+  for(let j=0;j<5;j++)cyl(hub,side*.196,.082*Math.cos(j*pi*.4),.082*Math.sin(j*pi*.4),.017,.033,edge).rotation.z=pi/2;
+  for(let j=0;j<27;j++){
+   const a=j*pi*2/27;
+   box(hub,0,.453*Math.cos(a),.453*Math.sin(a),.242,.021,.051,0x1b1b1c).rotation.x=a
+  }
   for(let i=0;i<8;i++)cyl(hub,side*.172,.214*Math.cos(i*pi/4),.214*Math.sin(i*pi/4),.044,.03,ink).rotation.z=pi/2;
   bake(hub);s.wheels.push(hub)
  }
@@ -107,7 +126,6 @@ function actionSetup(){
 function chaseVan(t){
  const s=special;
  for(const wheel of s.wheels)wheel.rotation.x=-t*17.6;
- if(mini){s.van.position.x=Math.min(32,t*5-9);s.van.visible=t<7;return}
  const turn=clamp((t-4)/.91,0,1)*pi/2;
  s.van.position.x=-8+Math.min(t,4)*7.5+4*Math.sin(turn);
  s.van.position.z=22.6-4*(1-Math.cos(turn))-Math.max(0,t-4.91)*8.55;
@@ -185,7 +203,6 @@ function actionTick(dt){
  }
 }
 function autoAction(n){
- if(mini==='demo')return phase===0;
  if(mini)return false;
  const s=special,t=mission.type;
  if(n.exit)return true;
@@ -219,12 +236,6 @@ function onAction(n){
  if(mission.type==='F'&&phase===nodes.length)startScene(19)
 }
 function hitObjective(origin,direction,limit){
- if(mini==='demo'&&phase===1){
-  const n=nodes[phase];
-  const hit=intersect(origin,direction,n.x,n.z,.66,.58,.02,1.91);
-  if(hit<limit)return {index:phase,hit};
-  return
- }
  if(mini||phase>=nodes.length)return;
  const t=mission.type;
  if(special.i===0&&phase!==2)return;
@@ -248,11 +259,9 @@ function clearAt(i){
  const n=nodes[i];
  if(i!==phase)[nodes[i],nodes[phase]]=[nodes[phase],nodes[i]];
  finishNode(false);
- if(mini==='demo'&&phase===nodes.length){finishPractice();return}
  if(mission.type==='S')noiseAt(n.x,n.z,40)
 }
 function currentTask(n){
- if(mini==='demo')return phase===0?L('Run to the first signal','تا علامت اول بدو'):L('Shoot the orange receiver','به گیرندهٔ نارنجی شلیک کن');
  const s=special;
  if(mini||n.exit||n.boss)return '';
  if(s.i===0){

@@ -4,10 +4,13 @@ let seconds=0,keys={},shooting=false,aiming=false,hurt=0,flash=0,hit=0,kick=0,wa
 let message='',messageTime=0,voiceTime=0,selected=0,reloading=0,ammo=[],activated=false,alerted=false,kit='none',score;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),eye=()=>V(player.x+Math.cos(player.yaw)*lean,player.y+player.height,player.z-Math.sin(player.yaw)*lean);
 const gunScene=new T.Scene(),gunCam=new T.PerspectiveCamera(57,innerWidth/innerHeight,.01,5);
-const rig=group(gunScene),guns=weapons.map((w,i)=>shapeWeapon(rig,i));
+const rig=group(gunScene),guns=weapons.map((w,i)=>shapeWeapon(rig,i,true));
 const gunLight=new T.DirectionalLight(0xffcf9a,2.1);gunLight.position.set(-2,4,0);
-gunScene.add(gunLight,new T.HemisphereLight(0xc9e6ff,0x40516c,2.15));
+const gunRim=new T.DirectionalLight(0xffe6bc,3.8),gunBounce=new T.HemisphereLight(0xdbecff,0xac8460,1.96);
+gunRim.position.set(-2,1,-2);gunLight.position.set(-2,3,1);
+gunScene.add(gunLight,gunRim,gunBounce);
 const muzzle=glow(rig,0,0,-.7,.76,0xffbb58,1.8);
+const patrolShadow=new T.MeshBasicMaterial({map:glowMap,color:0x0d1010,transparent:true,opacity:.81,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 let flashlight;
 function resetActor(){
  player={x:0,z:26,y:0,vy:0,height:1.67,yaw:0,pitch:0,hp:100,stamina:100,med:2,frag:3,fog:3,shield:kit==='armor'?50:0};
@@ -173,6 +176,9 @@ function spawnGuard(x,z,boss){
  const model=soldier(stage,false,boss),g={...model,x,z,y:0,boss,baseX:x,baseZ:z,hp:boss?(mission.ch===16?620:320):100,
  facing:Math.random()*pi*2,detect:0,search:0,next:1,walk:0,step:Math.random()*6,dead:false};
  g.proxy=group(g.root);ball(g.proxy,0,1.2,0,.32,.43,.19,cloth);ball(g.proxy,0,1.69,0,.164,.21,.17,ink);g.proxy.visible=false;
+ for(const sign of [-1,1])between(g.proxy,V(sign*.26,1.39,0),V(sign*.125,1.26,-.27),.089,cloth);
+ box(g.proxy,.069,1.329,-.403,.093,.119,.637,ink);
+ g.shadow=face(stage,x,.018,z,1.12,.85,patrolShadow);g.shadow.rotation.x=-pi/2;
  g.root.position.set(x,0,z);g.root.rotation.y=g.facing+pi;patrolWeapon(g,boss?18:5+((special.i*7+guards.length*11)%15));guards.push(g);return g
 }
 function noiseAt(x,z,range){
@@ -231,7 +237,6 @@ function blast(x,y,z){
  const m=glow(fx,x+rng()*2-1,y+rng()*2,z+rng()*2-1,4+rng()*5,i%2?0xff5511:0xffcb65,1.9);
  particles.push({m,t:.27+rng()*.47,v:V(0,3,0),fade:true})
  }
- if(mini==='squad')return;
  for(const g of guards){
  const d=dist(g,{x,z});if(!g.dead&&d<8.5&&openLine(point,V(g.x,1+g.y,g.z)))wound(g,Math.max(0,260-d*31))
  }
@@ -241,7 +246,6 @@ function blast(x,y,z){
 function burst(b){b.alive=false;b.o.visible=false;blast(b.x,.9,b.z)}
 function throwBomb(fog){
  const key=fog?'fog':'frag';if(!player[key]||changing>0)return;
- if(mini==='squad'){squadInput(key);changing=.45;sound(2400,.18,.27,true);return}
  player[key]--;changing=.45;sound(2400,.18,.27,true);
  const v=camera.getWorldDirection(V()).multiplyScalar(15);v.y+=4;
  const m=cyl(fx,0,0,0,.095,.25,fog?0xafd9de:0x4c5d3d);m.position.copy(eye());
@@ -249,7 +253,6 @@ function throwBomb(fog){
 }
 function updateFX(dt){
  for(let b of bombs){
- if(b.online)continue;
  b.t-=dt;const v=b.v,p=b.m.position;v.y-=13*dt;b.m.rotation.z+=dt*8;
  if(blocked(p.x+dt*v.x,p.z,.12,p.y))v.x*=-.45;
  if(blocked(p.x,p.z+dt*v.z,.12,p.y))v.z*=-.45;
@@ -289,7 +292,6 @@ function switchGun(i){
 }
 function reload(){
  const w=weapons[selected],a=ammo[selected];if(reloading||a[0]>=w.mag||!a[1])return;
- if(mini==='squad')squadInput('reload');
  reloading=w.reload;sound(4100,.25,.25,true);sound(1800,.3,.28,true,0,w.reload*.7)
 }
 function shoot(){
@@ -301,10 +303,6 @@ function shoot(){
  if(selected===17){special.burst=(special.burst||0)+1;if(special.burst===3){fireWait=.34;special.burst=0}}
  const origin=eye(),dir=camera.getWorldDirection(V());
  if(!settings.low)ejectCase();
- if(mini==='squad'){
-  squadInput('shot');
-  player.pitch=clamp(player.pitch+(aiming?.006:.012)*(w.kind===2?3:1),-1.42,1.42);return
- }
  noiseAt(player.x,player.z,w.noise);
  const spread=w.spread*(aiming&&w.kind!==2?0:1)*(player.height<1.38?.72:1);
  for(let k=0;k<(w.kind===2?9:1);k++){
@@ -390,7 +388,11 @@ function enemies(dt){
  g.y=surfaceHeight(g.x,g.z,g.y);
  g.root.position.set(g.x,g.y,g.z);g.root.rotation.y=g.facing+pi;
  if(walking)g.walk+=dt*7;
- g.legs[0].rotation.x=walking?Math.sin(g.walk)*.36:0;g.legs[1].rotation.x=-g.legs[0].rotation.x;
+ g.legs[0].rotation.x=walking?Math.sin(g.walk)*.36:.1;g.legs[1].rotation.x=-g.legs[0].rotation.x;
+ const lift=walking?Math.abs(Math.sin(g.walk))*.033:Math.cos(seconds*2.7+g.step)*.005;
+ g.body.position.y=lift;g.carried.position.y=1.356+lift;
+ g.body.rotation.z=walking?Math.cos(g.walk)*.036:0;
+ g.carried.rotation.x=g.detect>=1?.016:-.18;
  if(g.detect>high){high=g.detect;cause=g.cause}
  }
  if(special.watch&&!special.flags.dark){
@@ -448,7 +450,7 @@ function movement(dt){
  if(p.vy===0&&Math.floor(old/pi)!==Math.floor(walk/pi)){
  footstep(crouch)
  }}
- if(mini!=='squad'&&noiseTime<=0&&p.hp<52)p.hp=Math.min(52,p.hp+dt*4);
+ if(noiseTime<=0&&p.hp<52)p.hp=Math.min(52,p.hp+dt*4);
  const bob=n&&p.y===0?Math.sin(walk)*.028*settings.bob/100*(settings.low?.1:1):0;
  let shift=(held('KeyX')-held('KeyZ'))*.43;
  if(blocked(p.x+Math.cos(p.yaw)*shift,p.z-Math.sin(p.yaw)*shift,.19,p.y))shift=0;
@@ -476,8 +478,9 @@ function movement(dt){
  muzzle.visible=flash>0&&w.noise>10&&!settings.low&&!mod(selected,3);muzzle.position.z=guns[selected].userData.tip;
  rig.visible=!(w.kind===3&&aiming);
  const u=reloading?1-reloading/w.reload:0,reloadSwing=Math.sin(pi*u),lower=reloadSwing*[.14,.08,.07,.155,.095][w.kind]+changing*.73+(wallNear?.16:0);animateHands(u);
- rig.position.set(aiming?0:.215+Math.sin(walk*.5)*.009, (aiming?w.kind===1||w.kind===2?-.106:-.126:-.247)-lower+bob*.64,-.436+kick*.1);
- rig.rotation.set(kick*.0013*settings.shake-reloadSwing*[.49,.33,.15,.61,.41][w.kind]+(aiming?0:.082)-(wallNear?.56:0),aiming?0:.075,reloadSwing*[.65,-.34,.73,.45,-.58][w.kind]);
+ const readyY=w.kind===3?-.196:w.kind===1?-.182:w.kind===0?-.203:-.212;
+ rig.position.set(aiming?0:.209+Math.sin(walk*.5)*.009,(aiming?w.kind===1||w.kind===2?-.106:w.kind===0?-.141:-.126:readyY)-lower+bob*.64,-.442+kick*.1);
+ rig.rotation.set(kick*.0013*settings.shake-reloadSwing*[.49,.33,.15,.61,.41][w.kind]+(aiming?0:.082)-(wallNear?.56:0),aiming?0:.109,reloadSwing*[.65,-.34,.73,.45,-.58][w.kind]);
  $('scope').hidden=!(aiming&&w.kind===3);$('cross').className=aiming?'aim':''
 }
 function footstep(crouch){

@@ -47,7 +47,7 @@ function applyUI(){
  ['main','panel','mission','hint','radio','notice','prompt','detect','side','saveStatus','saved','position','tip','caption'].forEach(id=>$(id).dir=fa()?'rtl':'ltr');
  $('radio').style.fontSize=settings.subtitle+'px';$('radio').style.background='rgba(4,9,13,'+settings.subBg/100+')';
  document.body.dataset.color=settings.colors;
- $('build').textContent='CT  /  3.1';
+ $('build').textContent='CT  /  3.4';
  $('mapLabel').innerHTML=tag('Tab')+' '+L('TAC MAP','نقشه');
  if(typeof ambienceVolume!=='undefined'&&ambienceVolume)ambienceVolume.gain.value=settings.ambient*.0011
 }
@@ -73,12 +73,6 @@ function input(code,down){
  if(mode!=='play')return;
  if(movie&&code!=='Escape'&&k!=='KeyP'){if(down&&k==='Space')finishScene();return}
  if(code==='Escape'&&down){if(holding){holding='';return}pause();return}
- if(mini==='squad'){
-  if(down&&k==='KeyB'){squadInput('ping');return}
-  if(down&&k==='KeyH'){squadInput('med');return}
-  if(['KeyV','KeyY','KeyT','KeyJ','KeyL','KeyM','KeyN'].includes(k))return;
-  if(!player.hp&&!['KeyP','Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return
- }
  if(keys.Tab&&code==='Mouse2'){if(down)pin={...(mapCursor||{x:player.x,z:player.z}),level:mapLevel};aiming=false;return}
  const toggle=settings[toggles[k]];
  if(!down&&toggle)return;

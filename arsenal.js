@@ -32,9 +32,9 @@ const finishes=paintSchemes.map((colors,i)=>{
  const map=tex(canvas);
  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.024,roughness:.48,metalness:.39})
 });
-function shapeWeapon(parent,i){
+function shapeWeapon(parent,i,firstPerson=false){
  const w=weapons[i],k=w.kind;
- const gun=rifle(parent,k);
+ const gun=rifle(parent,k,firstPerson);
  const shell=group(gun);
  const short=k===1,front=gun.userData.tip;
  const length=short?.224:Math.abs(front)-.14;
@@ -76,13 +76,17 @@ function shapeWeapon(parent,i){
   cyl(shell,0,0,front-.05,.035,.23,ink).rotation.x=pi/2;
   gun.userData.tip-=.16
  }
- if(i===13||i===6)skinPart(0,.133,-.054,.102,.107,.18);
+ if(!firstPerson&&(i===13||i===6))skinPart(0,.133,-.054,.102,.107,.18);
  if(i===18)box(shell,0,0,front,.118,.082,.135,ink);
  if(i===11)for(let j=0;j<9;j++)cyl(shell,-.084,-.027*j,-.027,.013,.105,0xb49662).rotation.x=pi/2;
  if(i===0||i===9||i===15)skinPart(0,-.135,-.102,.081,.177,.09).rotation.x=.15;
  if(!short){
   label(shell,w.code,0,.001,.441,.067,.028,'#c7c7b9','#282c2d');
   for(let j=0;j<5;j++)box(shell,0,.062,.158+j*.029,.08,.008,.011,edge)
+ }
+ if(firstPerson){
+  bake(shell);
+  shell.traverse(o=>{if(o.material===finishes[0])o.userData.coating=true})
  }
  gun.userData.shell=shell;
  return gun
@@ -148,8 +152,8 @@ function grabWeapon(){
 function dressWard(){
  const fabric=settings.outfit===0?cloth:finishes[settings.outfit];
  for(const hand of handModels){
-  hand.userData.sleeve.material=fabric;
-  hand.children[0].material=settings.outfit===0?armor:fabric
+  hand.userData.sleeve.material=settings.outfit===0?gloveWeave:fabric;
+  hand.children[0].material=settings.outfit===0?gloveLeather:fabric
  }
  if(hero)hero.body.traverse(o=>{
   if(o.material===cloth||o.userData.wardFabric){

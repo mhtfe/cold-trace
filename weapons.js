@@ -1,5 +1,5 @@
 'use strict';
-// Common base statistics for single player, rendering and the room server.
+// Base statistics shared by the campaign, challenges and armory.
 const weapons=[
  {name:'AR-36  /  CARBINE',mag:30,res:150,delay:.102,damage:34,reload:1.75,zoom:45,spread:.017},
  {name:'S9  /  SUPPRESSED',mag:14,res:84,delay:.23,damage:53,reload:1.35,zoom:49,spread:.011},
@@ -30,4 +30,4 @@ const additions=[
 for(const [code,kind,mag,res,delay,damage,reload,zoom,spread] of additions){
  weapons.push({name:code,code,kind,mag,res,delay,damage,reload,zoom,spread})
 }
-if(typeof module!=='undefined'&&module.exports)module.exports=weapons;
+

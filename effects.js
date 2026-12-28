@@ -155,7 +155,7 @@ function preview(){
 }
 function smokeMotion(s,dt){
  const wind=mission.region===1?1.14:.16;
- if(mini!=='squad'&&!blocked(s.x+wind*dt,s.z,.32))s.x+=wind*dt;
+ if(!blocked(s.x+wind*dt,s.z,.32))s.x+=wind*dt;
  s.g.position.x=s.x;s.g.scale.setScalar(s.radius/4.2);
  // All puffs share the cloud's position and uniform scale in world space.
  const center=V(s.x,1.4,s.z),pt=V();
@@ -180,16 +180,6 @@ function animateCivilian(o,t){
  o.userData.arms?.forEach((a,i)=>a.rotation.x=Math.sin(t*8)*(i%2?-.31:.31));
  if(o.userData.upper)o.userData.upper.position.y=1.035+.026*Math.abs(Math.sin(t*8))
 }
-function newFace(o,skin,woman=false){
- const f=group(o,0,woman?1.58:1.7,woman?-.082:-.14);
- ball(f,0,0,0,.113,.132,.096,skin);
- for(let s of [-1,1]){
- ball(f,s*.066,.017,-.079,.023,.011,.012,ink);
- ball(f,s*.113,-.012,0,.025,.041,.018,skin);
- box(f,s*.052,.044,-.086,.053,.012,.014,0x382928).rotation.z=s*.12
- }
- ball(f,0,-.013,-.092,.018,.025,.019,skin);box(f,0,-.055,-.084,.055,.009,.012,0x603837)
-}
 let resolution=1,frames=0,period=0,fps=0,lastDraw=0;
 function perf(now){
  frames++;
@@ -210,13 +200,18 @@ function perf(now){
 function displayWorld(dt){
  if(!player)return;
  const dark=special.flags.dark,inside=indoor(player);
- special.skyLight.intensity=mix(special.skyLight.intensity,(inside?(dark?.42:1.01):dark?.84:1.44)+mission.region*.22,dt*2);
+ const covered=inside||special.shelters?.some(b=>player.y<b.bottom&&Math.abs(player.x-b.x)<b.w&&Math.abs(player.z-b.z)<b.d);
+ special.skyLight.intensity=mix(special.skyLight.intensity,(inside?(dark?.42:1.01):dark?.84:special.forest?1.32:1.44+mission.region*.22),dt*2);
  special.sunPower=mix(special.sunPower,inside?.36:1,dt*3);
- sun.intensity=[1.9,3.2,2.4][mission.region]*special.sunPower;
- precip.visible=mission.region!==1&&!inside;
+ sun.intensity=sun.userData.peak*special.sunPower;
+ gunRim.color.copy(sun.color);gunRim.intensity=inside?1.15:special.golden?5.36:special.forest?4.7:mission.region===0?2.45:3.85;
+ gunLight.color.setHex(inside?0xffc694:mission.region===2?0xd4e7ff:0xffe5c4);
+ gunLight.intensity=inside?(dark?.62:1.75):mission.region===0?1.64:2.9;
+ gunBounce.intensity=dark?.95:inside?1.32:1.95;
+ precip.visible=!special.golden&&!special.forest&&mission.region!==1&&!covered;
  if(special.rings){
- special.rings.visible=!inside;
- if(!inside)for(let i=0;i<special.rings.count;i++){
+ special.rings.visible=!covered&&!special.golden;
+ if(special.rings.visible)for(let i=0;i<special.rings.count;i++){
  const age=(score.elapsed*.93+i*.064)%1,x=player.x+Math.sin(i*12.23)*8,z=player.z+Math.cos(i*13.1)*9;
  const f=indoor({x,z})?0:age*.32;
  special.rings.setMatrixAt(i,special.ringMatrix.makeScale(f,.01,f).setPosition(x,.038,z))
@@ -226,6 +221,8 @@ function displayWorld(dt){
  const range=dist(player,g);
  g.root.visible=range<62&&(range<8||Math.cos(relative(g))>-.58)&&(range<16||openLine(eye(),V(g.x,g.y+1.6,g.z)));
  const low=range>25*resolution;
+  g.shadow.visible=g.root.visible&&!g.dead&&range<28;
+  if(g.shadow.visible)g.shadow.position.set(g.x,g.y+(indoor(g)?.081:.022),g.z);
  g.body.visible=!low;g.proxy.visible=low;g.carried.visible=!low&&!g.dead;
  if(g.loot)g.loot.visible=!g.collected&&range<28;
  }

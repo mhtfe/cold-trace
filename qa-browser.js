@@ -87,11 +87,70 @@ for(let i=0;i<scenes.length;i++){
 }
 home();settings.slot=firstSlot;save=loadSlot(firstSlot);settings.difficulty=difficulty;navigation()
 }
+function testGraphics(){
+ const previousQuality=settings.quality;
+ challengeMenu();
+ check($('arenas').children.length===5,'five arenas');
+ $('arenas').children[1].click();
+ check(challengeMap===58,'checkpoint selection');
+ challengeStart('siege');
+ check(special.forest&&special.trees.length>90&&special.treeBatches.length>4,'forest batches');
+ check(ground.material.normalMap&&ground.material.map.repeat.x===28,'textured trail');
+ const first=JSON.stringify(solids),counts=[];
+ const skinBefore=save.skins[3];save.skins[3]=2;coatWeapon(3);
+ let visibleCoats=0;
+ guns[3].userData.shell.traverse(o=>{if(o.userData.coating&&o.material===finishes[2])visibleCoats++});
+ check(visibleCoats>0,'interactive weapon finishes');
+ save.skins[3]=skinBefore;coatWeapon(3);
+ for(const q of [0,1,2]){
+  settings.quality=q;resize();movement(.016);updateDistrict();displayWorld(.016);atmosphere(.016,1);
+  check(special.district.rooms.every(r=>!(r.shell.visible&&r.distant.visible)),'single building LOD');
+  check(!precip.visible&&sun.castShadow===(q>0)&&special.shafts.visible===(q>0),'forest weather and shadows '+q);
+  check(first===JSON.stringify(solids),'detail level changed collision');
+  counts.push(special.treeBatches.reduce((n,b)=>n+(b.layer===1?b.o.count:0),0));
+  switchGun(q===1?3:0);changing=0;movement(.016);
+  draw();
+  const context=renderer.getContext();
+  check(!context.isContextLost()&&context.getError()===context.NO_ERROR,'WebGL forest '+q);
+  check(renderer.info.programs.every(p=>p.diagnostics?.runnable!==false),'shader compilation')
+ }
+ check(counts[0]<counts[1]&&counts[1]<counts[2],'vegetation LOD '+counts);
+ switchGun(3);changing=0;aiming=true;movement(.05);
+ check(!rig.visible&&!$('scope').hidden,'scope overlay');
+ aiming=false;movement(.05);check(rig.visible&&$('scope').hidden,'scope release');
+ home();settings.quality=previousQuality;
+ for(const index of [2,31,66,25]){
+  challengeMap=index;challengeStart('rush');movement(.016);displayWorld(.016);atmosphere(.016,1);
+  check(!special.forest&&nodes.length===5&&precip.visible===(index!==31&&index!==25),'challenge weather '+index);
+  if(index===25){
+   check(special.golden&&special.boulevard&&special.fires.length===2&&special.banners.length===2,'sunlit boulevard');
+   let last=player;
+   for(const node of nodes){checkRoute(last,node,'boulevard race');last=node}
+   settings.quality=1;resize();tick(.02);atmosphere(.02,.2);draw();
+   check(renderer.info.programs.every(p=>p.diagnostics?.runnable!==false),'avenue shaders');
+   check(!$('radar').hidden,'radar visible');settings.quality=previousQuality
+  }
+  check(ground.material.normalMap&&ground.material.map!==snow.map,'separate terrain maps '+index);
+  home()
+ }
+ challengeMap=25;challengeStart('siege');tick(.016);
+ check(guards.length===3&&guards.every(g=>!blocked(g.x,g.z,.4)),'avenue deployment');
+ check($('target').classList.contains('pursuit')&&!$('target').textContent,'clear sight on survival');
+ home();challengeMap=58;
+ return counts
+}
+function checkRoute(from,to,label){
+ const path=pathTo(from,to);
+ check(path.length>0&&dist(path[0],to)<1.17,label+' '+JSON.stringify([from.x,from.z,to.x,to.z]))
+}
 function testAll(){
  settings.quality=0;settings.voices=0;
  check(faStory.length===18&&faStory.every(x=>x.length===12),'story rows');
  for(const [ch,c] of campaign.entries())for(const w of [c[0],c[1],c[4],...c[5].split('|'),...c.slice(6).map(x=>x.split('|')[1]),archives[ch]])check(persian.has(w),'translation '+w);
- setLanguage();setLanguage();
+ for(let n=0;n<2;n++){
+  setLanguage();
+  check($('nav').children.length===7&&$('nav').querySelector('.primary'),'single-player menu')
+ }
  testOpening();
  check(!save.started,'opening profile isolation');
  document.querySelector('#nav button').click();
@@ -130,13 +189,30 @@ function testAll(){
  check(save.history.includes('lena-call'),'call logged');
  pause();journal();check(document.querySelector('.entrySide'),'optional objective in journal');radioHistory();check($('panel').textContent.includes(tr('Dad. Count backwards.')),'call text');home();
  const before=localStorage.getItem(keyOf(settings.slot));
- practice('demo');finishPractice();check(mode==='home','no reward for quitting early');
- practice('demo');testObjective();testObjective();check(mode==='complete','demo award');$('panel').querySelector('.primary').click();check(mini==='reward'&&player.shield===50,'demo kit');finishPractice();
- practice('demo');testObjective();testObjective();$('panel').querySelectorAll('.actions button')[1].click();tick(.05);
- check(mini==='reward'&&player.frag===6&&player.fog===6,'extra grenades');
- throwBomb(false);tick(.05);check(player.frag===5,'use reward');finishPractice();
- check(localStorage.getItem(keyOf(settings.slot))===before,'demo overwrite');
+ viewWeapon=8;practice('range');
+ check(selected===8&&special.targets.length===5&&mini==='range','armory range');
+ finishPractice();check(mode==='home'&&!mini,'range exit');
+ const originalKit=save.kit;
+ for(const reward of ['armor','ordnance']){
+  save.kit=reward;practice('reward');tick(.05);
+  check(mini==='reward'&&kit===reward,'campaign kit');
+  if(reward==='armor')check(player.shield===50,'armor bonus');
+  else{
+   check(player.frag===6&&player.fog===6,'extra grenades');
+   throwBomb(false);tick(.05);check(player.frag===5,'use reward')
+  }
+  finishPractice();check(!mini&&!$('modal').hidden,'return to briefing');home()
+ }
+ save.kit=originalKit;viewWeapon=0;
+ check(localStorage.getItem(keyOf(settings.slot))===before,'practice overwrite');
+ const vegetationCounts=testGraphics();
  challengeStart('rush');
+ check(special.forest&&nodes.length===5&&message===L('Race through five gates','از پنج حلقه عبور کن'),'checkpoint race briefing');
+ let startGate=player;
+ for(const n of nodes){
+  const path=pathTo(startGate,n);
+  check(path.length&&dist(n,path[0])<1.1,'forest race route');startGate=n
+ }
  for(const n of nodes){player.x=n.x;player.z=n.z;challengeTick(.05)}
  check(mode==='complete'&&phase===5,'challenge race');
  home();challengeStart('siege');
@@ -190,15 +266,78 @@ function testAll(){
  check(player.y>2.3&&daughter.position.y>2.3&&dist(daughter.position,nodes[1])<3,'companion stairs '+player.y+' '+daughter.position.toArray());
  pause();options(3);check(!!$('optsubtitle'),'subtitle control');options(1);fileMixer();check(!!$('audioList'),'media library');
  controls();captureKey='KeyW';bind('KeyS');check(captureKey==='KeyW','reject duplicate');bind('KeyU');check(actionFor('KeyU')==='KeyW','mapped control');settings.bindings={};home();
- const layouts=new Set(),testedRooms=new Set();
+ const layouts=new Set(),testedRooms=new Set(),alignments=new Set();
+ let segments=0,previousEnd,highRoutes=0,dividedStreets=0,connections=0;
+ check(itinerary.length===90&&new Set(itinerary.map(k=>k.names[0])).size===90,'distinct places');
+ check(itinerary.every(k=>k.names.length===2&&k.names[1]&&k.lane.length===6),'all route names');
+ start(7);checkpoint();delete save.cp.courseRevision;start(7,true);
+ check(!special.course&&special.legacy,'v3.3 checkpoint layout');
+ checkpoint();check(save.cp.courseRevision===0,'v3.3 layout retained');
+ // Complete a real handoff and verify the selected weapon and saved entry.
+ start(2);switchGun(3);phase=nodes.length;moveDeparture(1);
+ Object.assign(player,special.district.exit);const edgeX=player.x;
+ keys.ShiftLeft=keys.KeyW=true;score.elapsed=13;
+ for(let j=0;j<6&&special.i===2;j++)objectives(.05);
+ check(mode==='play'&&special.i===3&&player.x===edgeX&&player.z===66,'direct transfer');
+ check(selected===3&&keys.ShiftLeft&&keys.KeyW&&save.index===3&&save.records[2]<=13&&valid(save)&&save.cp?.selected===3,'transfer checkpoint');
+ const entryZ=player.z;movement(.045);check(player.z<entryZ,'movement through transfer');keys={};
  for(let i=0;i<90;i++){
  start(i);
  const layout=special.district;
+ check(special.forest===(i>=57&&i<=59),'woodland approach '+i);
+ if(i===58||i===66){
+  checkpoint();
+  const cp=JSON.parse(JSON.stringify(save.cp));
+  const [a,b]=special.trees;
+  Object.assign(cp.p,{x:a.x,z:a.z});Object.assign(cp.guards[0],{x:b.x,z:b.z});
+  restore(cp);
+  check(!blocked(player.x,player.z,.36)&&!blocked(guards[0].x,guards[0].z,.36),'trunk recovery '+i);
+  restore(save.cp)
+ }
  layouts.add(JSON.stringify(layout.rooms.map(r=>[r.x,r.z,r.width,r.depth,r.type])));
  check(layout.rooms.length===8,'room count '+i);
+ const street=special.course;
+ if(street){
+  if(previousEnd!==undefined)check(player.x===previousEnd,'linked city boundary '+i);
+  check(!blocked(player.x,player.z,.4)&&player.z===66&&layout.exit.z===-66,'valid entry '+i);
+  check(street.barrier.solid.h>0,'gate initially closed '+i);
+  alignments.add(street.xs.join(','));
+  if(connectedExit()){check([0,2,3].includes(mission.step)&&!storySets.includes(i+1),'reserved reward transition');connections++}
+  if(street.island)dividedStreets++;
+  const entry={...player};
+  Object.assign(player,street.lift);
+  const ahead=serviceExit();
+  check(!ahead||!blocked(ahead.x,ahead.z,.4)&&ahead.z>objective().z,'forward lift '+i);
+  Object.assign(player,entry);
+  if(special.deck){
+   highRoutes++;
+   const {x,z}=special.deck;
+   const atStart={...player};
+   checkRoute(player,{x,z:z+7.61},'stair approach '+i);
+   Object.assign(player,{x,z:z+7.61,y:0,yaw:0});
+   keys.KeyW=true;
+   for(let j=0;j<29;j++)movement(.04);
+   keys.KeyW=false;
+   check(player.y>2.35&&Math.abs(player.z-z)<1.86,'walk up raised relay '+i);
+   Object.assign(player,atStart);movement(0)
+  }
+  let origin=player;
+  const goals=nodes.slice();
+  if(mission.type==='K')goals.push(guards.find(g=>g.boss));
+  for(const n of goals){
+   check(n.z<origin.z,'backtracking '+i);checkRoute(origin,n,'street '+i);origin=n;segments++
+  }
+  for(const spot of [street.lift,street.landing,street.cache,street.extra]){
+   check(!blocked(spot.x,spot.z,.39),'optional path '+i);
+   checkRoute(player,spot,'service route '+i)
+  }
+  checkRoute(origin,layout.exit,'exit '+i);segments++;
+  previousEnd=layout.exit.x
+ }else previousEnd=undefined;
  for(const room of layout.rooms){
   const pos={x:room.x,z:room.z+room.depth/2+1.5};
   const path=pathTo(pos,room);
+  if(street)checkRoute(street.start,room,'from spawn to room '+i+'/'+room.index);
   check(path.length&&dist(path[0],room)<1,'doorway '+i+' '+room.index);
   if(!testedRooms.has(room.type)){
    const desk={x:room.station.x+1.6,z:room.station.z};
@@ -216,20 +355,23 @@ function testAll(){
  if(hold>0)for(let k=0;k<520;k++)objectives(.05);
  if(mission.type==='B'){player.x=0;player.z=26;for(let j=0;j<68;j++)updateFX(.05)}
  guards.forEach(g=>{g.dead=true;g.down=1});
+ if(street){moveDeparture(1);check(!street.barrier.solid.h,'gate unlocked '+i)}
  player.x=layout.exit.x;player.z=layout.exit.z;player.y=0;
  if(daughter)daughter.position.set(player.x,0,player.z);
  keys.KeyE=true;
  for(let k=0;k<380&&mode==='play';k++)objectives(.05);
  check(mode==='complete'&&save.index===Math.min(89,i+1),'stage '+i+' '+phase+' '+mode+' '+$('prompt').textContent)
  }
+ check(alignments.size===84,'street shapes '+alignments.size);
+ check(highRoutes>9&&dividedStreets>6&&connections>=40,'course variations '+[highRoutes,dividedStreets,connections]);
  check(testedRooms.size===7,'station coverage');check(layouts.size===90,'distinct layouts');check(save.best===90,'credits');
- home();draw();return {campaign:save.best,maps:layouts.size,rooms:layouts.size*8,stationTypes:testedRooms.size,weapons:weapons.length,checks:'opening by input, migration, entry, movie, locale, motion, loot, race, survival, grenade, smoke, pickup, death, reload, backup, profiles, both demo rewards, history, mouse, stairs, ladder, crane, indoor rain, gate, companion, controls, mixer UI, all goals, finale'}
+ home();draw();return {campaign:save.best,throughRoutes:alignments.size,segments,highRoutes,dividedStreets,connections,vegetationCounts,maps:layouts.size,rooms:layouts.size*8,stationTypes:testedRooms.size,weapons:weapons.length,checks:'opening by input, migration, entry, movie, locale, motion, loot, race, survival, grenade, smoke, pickup, death, reload, backup, profiles, single-player menus, range, campaign kits, history, mouse, stairs, ladder, crane, indoor rain, gate, companion, controls, mixer UI, all goals, finale'}
 }
 function endurance(hours=3){
  settings.voices=0;settings.difficulty=0;settings.quality=0;settings.movies=0;
  let maxPool=0,maxSmoke=0,frames=0;
  const readings=[];
- const stages=[0,1,35,49,85,87];
+ const stages=[0,2,32,58,65,87];
  for(let pass=0;pass<hours*6;pass++){
  start(stages[pass%stages.length]);audio?.suspend();audio=null;initSound=()=>{};
  for(let j=0;j<12000;j++){

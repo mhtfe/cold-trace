@@ -185,10 +185,16 @@ function buildRoom(room,plan){
  const shell=group(stage,room.x,0,room.z);
  const inside=group(stage,room.x,0,room.z);
  room.shell=shell;room.interior=inside;
+ const distant=room.distant=group(stage,room.x,0,room.z);
+ distant.visible=false;
  const style=(type+plan.style+mission.region*2)%6;
  const mat=masonry(style);
  const h=storeys*3.35+1.06;
- const frame=mission.region===2?0xcbd6d6:0x777777;
+ box(distant,0,h*.5,0,w,h,d,mat);
+ box(distant,0,h+.1,0,w+.62,.25,d+.53,0x687078);
+ for(const side of [-1,1])box(distant,0,1.57,side*(d/2+.03),3.29,3.14,.056,ink);
+ bake(distant);distant.traverse(o=>{o.castShadow=false;o.receiveShadow=false});
+ const frame=special.forest?0x554937:mission.region===2?0xcbd6d6:0x777777;
  function wallSegment(x,z,width,depth){
   box(shell,x,2,z,width,4,depth,mat);
   addObstacle(room.x+x,room.z+z,width,depth,4)
@@ -234,6 +240,7 @@ function buildRoom(room,plan){
   const color=(type===5&&j%2)?0xc3b7a3:parseInt(shade.slice(1),16);
   box(shell,((j+.5)/18-.5)*w,3.04,z+.79,w/18+.012,.082,1.59,color).rotation.x=.17
  }
+ streetElevation(shell,room,plan,h);
  furnishRoom(room,inside);
  bake(shell);bake(inside)
 }
@@ -245,21 +252,24 @@ function districtScenery(p){
  stage.add(special.localLight);
  for(let side of [-1,1]){
   box(p,side*65.6,1.8,0,1.5,3.6,155,wall);
+  if(special.course){boundaryTunnel(p,side);continue}
   box(p,0,1.8,side*77.5,134,3.6,1.4,wall);
   for(let j=-3;j<=3;j++){
    const x=side*25.8,z=j*21;
-   streetLamp(p,x,z,-side);
+   if(!special.forest)streetLamp(p,x,z,-side);
    if(j===0||j===2)continue;
    const wx=side*(53+Math.floor(r()*4));
    if(dist({x:wx,z},plan.exit)>7){
     const object=group(stage,wx,0,z);
-    if(mission.region===1)container(object,0,0,4.45,3,8.5,red);
+    if(special.forest)fieldTruck(object,0,0);
+    else if(mission.region===1)container(object,0,0,4.45,3,8.5,red);
     else truck(object,0,0);
-    addObstacle(wx,z,mission.region===1?4.45:2.33,mission.region===1?8.5:4.5,mission.region===1?3:2);
+    const cargo=!special.forest&&mission.region===1;
+    addObstacle(wx,z,cargo?4.45:2.33,cargo?8.5:4.5,cargo?3:2);
     bake(object)
    }
   }
-  for(let j=-8;j<=8;j++){
+  if(!special.forest)for(let j=-8;j<=8;j++){
    const z=j*8;
    box(p,side*23.4,.029,z,.1,.019,3.61,0xbfb8a7);
    box(p,side*28.7,.04,z,.2,.08,7.99,0x706f69);
@@ -271,7 +281,7 @@ function districtScenery(p){
    }
   }
  }
- for(const [x,z] of [[-25,33],[25,-27],[-23,-44],[29,40]]){
+ if(!special.course)for(const [x,z] of [[-25,33],[25,-27],[-23,-44],[29,40]]){
   if(mini==='siege'||plan.id===0&&x>0)continue;
   if(dist(plan.exit,{x,z})>6)spawnGuard(x,z,false)
  }
@@ -305,7 +315,10 @@ function updateDistrict(){
  if(!rooms)return;
  for(const room of rooms){
   const range=dist(player,room);
-  room.shell.visible=range<30||Math.cos(relative(room))>-.57;
+  const detailed=range<[37,48,59][settings.quality]*Math.max(.83,resolution);
+  const showing=range<30||Math.cos(relative(room))>-.57;
+  room.shell.visible=detailed&&showing;
+  room.distant.visible=!detailed&&showing;
   room.interior.visible=range<27;
   room.beacon.visible=!special.flags['room'+room.index]
  }

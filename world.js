@@ -4,26 +4,13 @@ const skyMaps=[],buildings=[];
 const reflection=new T.WebGLRenderTarget(640,360,{depthBuffer:true});
 const mirrorCamera=new T.PerspectiveCamera();
 const screenSize=new T.Vector2();
-const asphalt=road.clone();
-asphalt.onBeforeCompile=shader=>{
- shader.uniforms.street={value:reflection.texture};shader.uniforms.sizePx={value:screenSize};
- shader.fragmentShader='uniform sampler2D street; uniform vec2 sizePx;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
- vec2 p=gl_FragCoord.xy/sizePx;
- float grain=texture2D(map,vMapUv*1.6).g;
- vec2 uv=vec2(p.x,1.0-p.y)+vec2(0.002,0.07)*(grain-0.052);
- float facing=1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
- float water=smoothstep(.013,.079,texture2D(map,vMapUv*.39).r);
- vec3 reflected=texture2D(street,uv).rgb;
- outgoingLight=mix(outgoingLight*.72,reflected,clamp((.06+.55*pow(facing,2.4))*(.29+water),0.0,.68));
- #include <opaque_fragment>`);
-};
 function wetRoad(){
  if(!ground||mission.region!==0)return;
- if(settings.quality===0){ground.material=road;return}
+ if(settings.quality===0){ground.material=floorFinish('asphalt');return}
  renderer.getDrawingBufferSize(screenSize);
  const scale=(settings.quality===2?.55:.32)*resolution;
  reflection.setSize(Math.max(2,Math.floor(screenSize.x*scale)),Math.max(2,Math.floor(screenSize.y*scale)));
- ground.material=asphalt;
+ ground.material=floorFinish('asphalt',true);
  mirrorCamera.copy(camera,false);mirrorCamera.position.y*=-1;mirrorCamera.rotation.x*=-1;
  const raining=precip.visible;
  ground.visible=false;precip.visible=false;sky.position.copy(mirrorCamera.position);
@@ -79,37 +66,65 @@ function clearStage(){
 }
 function lighting(region,menu){
  clearStage();stage=group(scene);fx=group(stage);backdrop=group(stage);hero=null;chopper=null;rotor=null;
- scene.background=new T.Color([0x668392,0xd19373,0xa3becd][region]);
- scene.fog=new T.FogExp2(scene.background,menu?.009:[.023,.019,.022][region]);
+ const forest=!menu&&special.forest,golden=!menu&&special.golden;
+ scene.background=new T.Color(golden?0xc0ad9e:forest?0xe4c693:[0x668392,0xd19373,0xacc4d3][region]);
+ scene.fog=new T.FogExp2(scene.background,menu?.009:golden?.0105:special.boulevard?.014:forest?.027:[.021,.018,.02][region]);
  const skyMat=new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{clouds:{value:skyTexture(region)}},
+  side:T.BackSide,depthWrite:false,uniforms:{clouds:{value:skyTexture(region)},forest:{value:forest?1:0},golden:{value:golden?1:0}},
   vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform sampler2D clouds;
+  fragmentShader:`uniform sampler2D clouds;uniform float forest;uniform float golden;
   varying vec3 dir;
   void main(){
    vec3 d=normalize(dir);
    float u=atan(d.x,-d.z)/3.14159265;
    vec2 st=vec2(.5+sin(u*3.14159265)*.489,clamp(.414+asin(clamp(d.y,-1.,1.))*.65,.005,.995));
    vec3 col=texture2D(clouds,st).rgb;
-   gl_FragColor=vec4(mix(col,vec3(.039,.08,.127),smoothstep(.66,.99,d.y)),1.);
+   col=mix(col,vec3(.039,.08,.127),smoothstep(.66,.99,d.y));
+   if(forest>.5){
+    float angle=distance(d,normalize(vec3(16.,21.,-54.)));
+    float halo=exp(-angle*3.8);
+    vec3 base=mix(vec3(.96,.77,.53),vec3(.18,.39,.66),smoothstep(.08,.99,d.y));
+    col=mix(base,vec3(.98,.89,.76),col.g*.44)+vec3(1.,.8,.47)*(halo*1.1+exp(-angle*20.));
+   }
+   if(golden>.5){
+    float angle=distance(d,normalize(vec3(-10.,14.,-64.)));
+    float cover=smoothstep(.15,.43,col.g);
+    vec3 clear=mix(vec3(.83,.61,.45),vec3(.195,.29,.49),smoothstep(.015,.73,d.y));
+    col=mix(clear,vec3(.86,.64,.54),cover*.37)+vec3(1.,.51,.155)*exp(-angle*5.)*(1.04+col.r*.73);
+    col+=vec3(1.,.72,.36)*exp(-angle*29.)*2.;
+   }
+   gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`
  });
  sky=mesh(stage,sphere,skyMat,0,0,0,290,290,290);sky.renderOrder=-10;sky.castShadow=sky.receiveShadow=false;
- const ambient=new T.HemisphereLight([0xb4dcff,0xffe6d5,0xdcf2ff][region],0x52617b,menu?1.0:[1.37,1.55,1.84][region]);stage.add(ambient);
- sun=new T.DirectionalLight(region===2?0xffead1:0xffac79,menu?4:[1.9,3.2,2.4][region]);
- sun.position.set(17,menu?7:29,-26);stage.add(sun,sun.target);
- const cam=sun.shadow.camera;Object.assign(cam,{left:-43,right:43,top:43,bottom:-43,near:.2,far:131});cam.updateProjectionMatrix();
- sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.035;sun.shadow.bias=-.0002;
+ const ambient=new T.HemisphereLight(golden?0xe1e7ff:forest?0xcad9ff:[0xb4dcff,0xffe6d5,0xdcf2ff][region],forest?0xa88865:0x52617b,menu?1.0:forest?1.32:[1.37,1.55,1.84][region]);stage.add(ambient);
+ sun=new T.DirectionalLight(golden?0xffcc88:forest?0xffdfab:region===2?0xfff0d7:0xffba87,menu?4:golden?6.7:forest?5.8:[2.15,3.6,2.55][region]);
+ sun.userData.peak=sun.intensity;
+ sun.userData.offset=golden?V(-10,14,-64):forest?V(16,21,-54):menu?V(17,7,-26):V(34,54,-48);
+ sun.position.copy(sun.userData.offset);stage.add(sun,sun.target);
+ const cam=sun.shadow.camera;Object.assign(cam,{left:-31,right:31,top:31,bottom:-31,near:.2,far:164});cam.updateProjectionMatrix();
+ const px=settings.quality===2?2048:1536;
+ sun.shadow.mapSize.set(px,px);sun.shadow.normalBias=.021;sun.shadow.bias=-.000091;
  sun.castShadow=!menu&&settings.quality>0;
- const edgeLight=new T.DirectionalLight(0x9cdcff,menu?2.45:.65);edgeLight.position.set(-5,5,menu?-3:5);stage.add(edgeLight);
+ const edgeLight=new T.DirectionalLight(0x9cdcff,menu?2.45:forest?.31:.58);edgeLight.position.set(-5,5,menu?-3:5);stage.add(edgeLight);
  let v=[],r=random(3);
  for(let i=0;i<2200;i++){const x=r()*34-17,y=r()*20-10,z=r()*34-17;v.push(x,y,z,x+.048,y+(region===2?.046:.33),z)}
  precip=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(v,3)),new T.LineBasicMaterial({color:0xd9f4ff,transparent:true,opacity:region===2?.72:.25,depthWrite:false}));
- precip.visible=region!==1;precip.frustumCulled=false;stage.add(precip);precip.userData.snow=region===2;
+ precip.visible=!golden&&!forest&&region!==1;precip.frustumCulled=false;stage.add(precip);precip.userData.snow=region===2;
+ if(forest)addForestLight()
 }
 function atmosphere(dt,time){
  sky.position.copy(camera.position);
+ if(mode!=='home'&&player){
+  const center=sun.target.position;
+  center.set(Math.round(camera.position.x),0,Math.round(camera.position.z));
+  sun.position.copy(center).add(sun.userData.offset);
+  if(special.patrolFlight||special.fires)animateCity(time);
+  if(special.treeBatches)updateWoodlandDistance();
+  if(special.forest)updateForestLight(time);
+  if(special.exhaust){special.exhaust.smoke.visible=settings.quality!==0;if(settings.quality)windOverStacks(time)}
+ }
  const a=precip.geometry.attributes.position;
  if(precip.visible){
  precip.position.copy(camera.position);const drop=dt*(precip.userData.snow?1.8:15);
@@ -183,7 +198,7 @@ function container(p,x,z,w,h,d,m){
  box(p,x+side*w*.32,h/2,z+d/2+.033,.045,h,.064,edge);
  box(p,x,h/2+side*(h*.5-.088),z+d/2+.045,w,.15,.076,gunmetal)
  }
- label(p,'R / K',x,h*.65,z+d/2+.057,w*.44,.5,'#c4c6b7','#324147')
+ cargoMarkings(p,x,h*.5,z,w,h,d)
 }
 function truck(p,x,z){
  const g=group(p,x,0,z);box(g,0,.51,0,2.1,.3,4.45,ink);
@@ -256,23 +271,27 @@ function addObstacle(x,z,w,d,h){solids.push({x,z,w:w/2,d:d/2,h})}
 function arena(){
  const {ch,step,region,rows,type,area,side}=mission,r=random(9+ch*11+step);
  lighting(region,false);const p=backdrop;special.lods=[];
- if(region===0)skyline(p,false,r);
- if(region===1)harbor(p,r);
+ if(region===0&&!special.boulevard)skyline(p,false,r);
+ if(special.boulevard)ridgeBackdrop(p);
+ if(region===1&&!special.forest){harbor(p,r);craneLine(p)}
+ if(region!==0&&!special.forest)exhaustStacks(p,region===2);
  if(region===2)mountain(p,r);
- const floor=(region===2?snow:road);
- floor.map.repeat.set(26,31);ground=box(p,0,-.16,0,140,.32,165,floor);ground.castShadow=false;
+ const floor=floorFinish(special.forest?'trail':region===2?'drift':'asphalt');
+ ground=face(p,0,0,0,140,165,floor);ground.rotation.x=-pi/2;ground.castShadow=false;
  const tint=region===2?0x627381:0xb9a779;
- for(let j=-72;j<=72;j+=5){
+ if(!special.forest&&!special.course&&region!==2)for(let j=-72;j<=72;j+=5){
  for(let s of [-1,1])box(p,s*2.44,.012,j,.102,.018,2.81,tint)
  }
- if(mini==='squad'){buildSquadArena(p);rainDetail();trajectory();bake(p);return}
- if(!mini||isChallenge()){districtScenery(p);districtDetails(p)}
- for(let j=0;j<9;j++)for(let i=0;i<9;i++){
+ if(!mini||isChallenge()){districtScenery(p);if(!special.forest&&!special.course)districtDetails(p)}
+ if(special.course)roadFurniture(p);
+ else for(let j=0;j<9;j++)for(let i=0;i<9;i++){
  const a=rows[j][i],x=(i-4)*5,z=(j-4)*5;
  if(a==='#'){
  const height=region===0?5.8+r()*5:3.05;
- if(region===1)container(p,x,z,4.45,height,4.2,r()>.5?red:steel);
+ if(special.forest||region===2)fieldOffice(p,x,z,(i+2*j)%9,region===2);
+ else if(region===1)container(p,x,z,4.45,height,4.2,r()>.5?red:steel);
  else{
+ cityFacade(p,x,z,height,i+j+ch);
  box(p,x,height/2,z,4.45,height,4.2,masonry((i+j+ch)%6));box(p,x,height+.1,z,4.63,.24,4.42,region===2?snow:gunmetal);
  box(p,x,1.33,z+2.106,1.84,2.64,.036,steel);
  box(p,x,2.73,z+2.16,1.13,.09,.19,lit(0xffdfa1));glow(p,x,2.75,z+2.3,2.5,0xffb674);
@@ -282,13 +301,12 @@ function arena(){
  }
  addObstacle(x,z,4.45,4.2,height)
  }else if(a==='c'){
- for(let s of [-1,1]){
- box(p,x+s*.72,.65,z,1.41,1.29,1.51,0x6a5842);for(let t of [-1,1])box(p,x+s*.72+t*.52,.66,z,.073,1.34,1.54,ink)
- }
+ cargoBox(p,x,z,region!==2);
  addObstacle(x,z,2.88,1.54,1.34)
  }else if(a==='T'){const detail=group(stage,x,0,z);special.lods.push({x,z,detail});
  for(const s of [-1,1])for(const a of [-1,1])cyl(detail,s*1.16,.44,1.48*a,.22,.034,edge).rotation.z=pi/2;
- label(detail,'R • 17',0,.81,2.17,.82,.22);truck(p,x,z);addObstacle(x,z,2.33,4.5,2)}
+ if(!special.forest&&region!==2)label(detail,'R • 17',0,.81,2.17,.82,.22);
+ if(special.forest||region===2)fieldTruck(p,x,z);else truck(p,x,z);addObstacle(x,z,2.33,4.5,2)}
  else if(a==='o'){
  const o=group(stage,x,0,z);cyl(o,0,.54,0,.37,1.08,0xb63822);
  for(let h of [.07,.38,.76,1.07])cyl(o,0,h,0,.39,.045,ink);
@@ -297,11 +315,13 @@ function arena(){
  }else if(a==='+'){supply(x,z)}
  else if(a==='p'&&mini!=='siege'&&(ch>0||j<7||i>5))spawnGuard(x,z,false)
  }
- if(type==='K')spawnGuard(0,-24,true);
- supply(-17,25);
+ if(!special.course){if(type==='K')spawnGuard(0,-24,true);supply(-17,25)}
+ tripMarkers(p);
+ if(!special.course){
  const gate=type==='E'?'TRAM':type==='F'?'DETENTION':'NORTH';
  box(p,0,1.94,-77.4,8,3.85,.21,steel);label(p,gate,0,3.61,-77.22,5.6,.88);
  for(let x of [-4,4]){box(p,x,2,-77.2,.16,4,.2,lit(0xff8933));glow(p,x,3,-77,3.5,0xff7222)}
+ }
  for(let {x,z,y=0} of actorRoutePoints()){
  const o=group(stage,x,0,z);box(o,0,.6,0,1.1,1.21,.77,gunmetal);
  box(o,0,1.23,0,1.18,.108,.83,ink);
@@ -320,9 +340,11 @@ function arena(){
  }
  glow(o,0,1.7,.3,2.52,0xff8539);o.position.y=y;nodes.push({x,z,y,o})
  }
+ if(special.forest&&isChallenge())forestBarrier(p);
+ if(special.forest||region===2)plantWoodland(region===2);
  if(!mini)placeArchive();
  decorateMission();rainDetail();syncFlags();if(isChallenge())challengeSetup();else actionSetup();
- if(ch===17&&!special.final){
+ if(ch===17&&!special.final&&!special.course){
  const tram=group(p,0,0,-29);
  box(tram,0,1.42,0,6.42,2.7,1.1,0x985434);
  for(let k of [-2.4,-1.2,1.2,2.4])box(tram,k,1.87,.59,1.08,1.12,.15,0x172b35);
@@ -331,12 +353,14 @@ function arena(){
  }
  if(type==='F'||type==='E')daughter=lena(stage,0,type==='F'?-26:27);
  if(type==='F')daughter.rotation.y=pi;
- label(p,area.toUpperCase(),0,3.56,76.4,9,.93).rotation.y=pi;
- for(let i=0;i<130;i++){
+ if(type==='E'&&special.course)daughter.position.set(player.x+1,0,player.z+1);
+ if(!special.course)label(p,area.toUpperCase(),0,3.56,76.4,9,.93).rotation.y=pi;
+ if(!special.forest&&region!==2)for(let i=0;i<112;i++){
  let x=(r()-.5)*43,z=(r()-.5)*56;
- box(p,x,.027,z,.06+r()*.26,.027,.08+r()*.37,i%2?0x454745:0x877e66).rotation.y=r()*pi
+ mesh(p,woodlandAsset('urbanRock',()=>new T.DodecahedronGeometry(1,0)),i%2?0x454745:0x686865,x,.001,z,.018+r()*.066,.017,.024+r()*.108).rotation.y=r()*pi
  }
- bake(p);
+ special.shelters=solids.filter(o=>o.shelter);
+ bake(p);updateGroundShadows();
 }
 function supply(x,z){
  const o=group(stage,x,0,z);box(o,0,.36,0,1.34,.66,.89,0x294a3a);

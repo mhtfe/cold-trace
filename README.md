@@ -1,27 +1,26 @@
-# Cold Trace 3.1.2
+# Cold Trace 3.4.0
 
 بازی داستانی اول‌شخص برای کامپیوتر با ماوس و صفحه‌کلید
 
 گروه نظامی «رخ» لنا، تدوینگر صدا و دختر سرهنگ بازنشسته الیاس وارد، را ربوده است. از پشت وانت به پدرش زنگ می‌زند. وسط تماس، زنگ تراموایی را می‌شنوی که سال‌هاست از حرکت ایستاده. تعقیب از شهر بارانی واردن شروع می‌شود، در بندر شمال ادامه می‌یابد و تو را به گذرگاه کوهستانی می‌رساند.
 
-[منوی بازی](Menu-Preview.jpg) · [تماس لنا](Story.jpg) · [تعقیب](Gameplay.jpg) · [کافهٔ نهم](Cafe.jpg) · [هتل](Hotel.jpg) · [بندر](Harbor.jpg) · [کوهستان](Mountain.jpg) · [میز تجهیزات](Workbench.jpg)
+![بلوار میلاد در بازی، نمای اول‌شخص](Milad.jpg)
 
-## بازی آنلاین گروهی
+[شش نمای بازی](Preview.jpg) · [جنگل](Forest.jpg) · [شهر بارانی](Rain.jpg) · [منوی بازی](Menu-Preview.jpg) · [تماس لنا](Story.jpg) · [تعقیب](Gameplay.jpg) · [کافهٔ نهم](Cafe.jpg) · [هتل](Hotel.jpg) · [بندر](Harbor.jpg) · [کوهستان](Mountain.jpg) · [میز تجهیزات](Workbench.jpg)
 
-[اتاق دعوت](Online-Lobby.jpg) · [نبرد تیمی](Online-Match.jpg) · [راهنمای انتشار و اتصال دوستان](ONLINE.md)
+## بازی تک‌نفره
 
-در نسخهٔ ۳٫۱ یک حالت بقای گروهی برای ۲ تا ۴ نفر اضافه شده است. در شهر بارانی، بندر یا کوهستان پنج موج دشمن را با هم شکست بدهید. داستان ۹۰ عملیاتی همچنان تک‌نفره است و ذخیرهٔ آن جدا می‌ماند.
+داستان ۱۸ فصل و ۹۰ عملیات دارد. از منوی «چالش‌ها» می‌توانی بقا یا مسابقه با زمان را در پنج نقشه بازی کنی. «تجهیزات و میدان تمرین» هم برای شخصی‌سازی سلاح و تمرین تیراندازی در دسترس است. چالش و تمرین روی ذخیرهٔ داستان اثر نمی‌گذارند.
 
-### اجرای گروهی در GitHub Codespaces
+برای انتشار روی GitHub Pages، محتوای بستهٔ بازشده را در ریشهٔ مخزن بگذار. در تنظیمات Pages شاخه و پوشهٔ ریشه را انتخاب کن. صفحهٔ اصلی `index.html` است و تمام فایل‌های بازی از همان مخزن بارگذاری می‌شوند. اجرای بازی به سرور جداگانه یا بازکردن پورت نیاز ندارد.
 
-نسخهٔ ۳٫۱٫۲ اجازهٔ اتصال صفحهٔ GitHub Pages صاحب مخزن را در Codespaces اضافه می‌کند. اگر نسخهٔ قبلی را داری، بعد از به‌روزرسانی فایل‌ها خود Codespace را متوقف و دوباره اجرا کن. [مراحل بررسی اتصال](ONLINE.md)
+## دیدن تغییرات گرافیکی
 
-1. فقط میزبان در صفحهٔ مخزن **Code → Codespaces → Create codespace** را می‌زند. [تنظیمات پروژه](.devcontainer/devcontainer.json) سرور را با شروع محیط اجرا می‌کند.
-2. برای دعوت دوستان، در تب **Ports** روی پورت `4173` راست‌کلیک کن و **Port Visibility → Public** را انتخاب کن. نشانی HTTPS همین ردیف را در مرورگر باز کن. بازی سرور را خودکار انتخاب می‌کند.
-3. در «بازی آنلاین» نامت را بنویس و «ساخت گروه» را بزن. از داخل اتاق «کپی لینک دعوت» را انتخاب کن. مهمان‌ها با همان لینک «پیوستن به گروه» و سپس «آماده‌ام» را می‌زنند.
-4. میزبان بعد از آمادگی همه «شروع نبرد» را می‌زند. تغییر نقشه آمادگی مهمان‌ها را لغو می‌کند. با B محل هدف را نشان بده. برای احیا کنار هم‌تیمی دو ثانیه E را نگه دار. Tab نقشهٔ گروه را باز می‌کند.
+برای دیدن بلوار هنگام غروب، در منوی «چالش‌ها» گزینهٔ «بلوار میلاد» و سپس «بقا» را انتخاب کن. نمای برج، بالگرد، پرچم‌ها، پل و خودروها داخل بازی رندر می‌شود. در عملیات ۳ و ۲۶ داستان، بلوار را در باران و با دو آرایش متفاوت می‌بینی.
 
-این روش برای تست و ارائهٔ کلاسی است. پورت عمومی با داشتن نشانی برای همه قابل دسترسی است. پس از بازی پورت را به **Private** برگردان و Codespace را متوقف کن. مصرف به سهمیهٔ حساب میزبان بستگی دارد. [رفع اشکال، اجرای محلی و محدودیت‌ها](ONLINE.md)
+«ایست بازرسی جنگلی» هم از ابتدا در دسترس است. «بقا» یا «مسابقه با زمان» را بزن. برای دیدن مدل دوربین‌دار VX در بازی، کلید پیش‌فرض **4** را فشار بده. با راست‌کلیک از دوربین استفاده کن. سه عملیات آخر فصل دوازدهم هم در مسیر جنگلی بین محوطهٔ بار و گذرگاه کوهستانی رخ می‌دهند.
+
+در «تنظیمات» و بخش «تصویر» می‌توانی یکی از سه کیفیت را انتخاب کنی. «سبک» سایه‌های مستقیم و بازتاب زندهٔ باران را حذف می‌کند. «متعادل» این دو را فعال می‌کند و برد نمایش جزئیات گیاهی را افزایش می‌دهد. «بالا» سایه‌ها و بازتاب‌ها را با وضوح بیشتر می‌سازد و شاخ‌وبرگ سه‌بعدی بیشتری نشان می‌دهد. بافت زمین و محل برخورد اجسام در هر سه حالت یکسان‌اند. کلید **O** نرخ فریم را نشان می‌دهد. روی دستگاه‌های با حافظهٔ گرافیکی محدود، ابتدا ۷۲۰p را با کیفیت متعادل و «کیفیت تطبیقی» روشن امتحان کن.
 
 ## اجرای سریع
 
@@ -40,16 +39,9 @@
 
 وقتی نگهبانی از پا افتاد به نور آبی کنار سلاحش نزدیک شو و **T** را بزن. در داستان، مدل تازه در همین پرونده باز می‌شود. اگر قبلاً آن را داشتی مهمات می‌گیری. با چرخ ماوس بین سلاح‌ها جابه‌جا شو.
 
-## نمایش به استاد
+## پاداش‌های داستان
 
-«اجرای کلاسی» یک مسیر کوتاه جدا از ذخیرهٔ داستان است. به نشان اول برس. از همان‌جا به گیرندهٔ نارنجی شلیک کن یا از نزدیک با E فعالش کن. سپس یکی از دو پاداش را بگیر و اثرش را در میدان تمرین نشان بده.
-
-| انتخاب | تغییر قابل مشاهده در میدان |
-| --- | --- |
-| زره | ۵۰ واحد محافظت اضافه که پیش از سلامتی آسیب را جذب می‌کند |
-| نارنجک اضافه | ۶ نارنجک انفجاری و ۶ دودزا به جای ۳ عدد از هر نوع |
-
-برای تکرار نمایش از منوی اصلی دوباره «اجرای کلاسی» را انتخاب کن. در داستان، پس از عملیات دوم هر فصل نیز می‌توان تجهیزات «سایه»، «زره» یا «مهمات» را انتخاب و امتحان کرد. پایان فصل اول، انتخاب بین کارت خدمات و گیرندهٔ گشت‌ها را در دسترس می‌گذارد.
+پس از عملیات دوم و پنجم هر فصل، به‌جز پایان داستان، می‌توانی تجهیزات «سایه»، «زره» یا «مهمات» را انتخاب و در میدان تمرین آزمایش کنی. زره ۵۰ واحد محافظت می‌دهد و مهمات سه نارنجک از هر نوع اضافه می‌کند. در پایان فصل اول هم بین کارت خدمات و گیرندهٔ گشت‌ها انتخاب می‌کنی.
 
 ## کنترل‌های پیش‌فرض
 
@@ -79,6 +71,13 @@
 
 در منوی «کنترل‌ها» می‌توان کلیدهای اصلی را تغییر داد. در «تنظیمات» بخش «کنترل»، حالت نگه داشتن یا یک‌بار فشردن را برای دویدن، نشستن، نشانه‌گیری، تعامل و نقشه انتخاب کن. گزینه‌های اندازه و مدت زیرنویس، زمینهٔ متن، شرح صدا، ترکیب رنگ، کاهش محرک‌ها و پیش‌نمایش پرتاب در بخش «دسترسی» هستند.
 
+## پیشروی در داستان
+
+- هر عملیات نام و چیدمان خودش را دارد. ۸۴ عملیات از مسیرهای متفاوت جنوب به شمال استفاده می‌کنند. شش عملیات با صحنه‌های اختصاصی تعقیب وانت، هتل، درمانگاه، نجات لنا، دروازهٔ دو نفره و تله‌کابین پیش می‌روند.
+- با **Tab** مسیر، محل هدف، طبقه و مقصد بعدی را ببین. خط فیروزه‌ای روی جاده میزان پیشروی تو را نشان می‌دهد. برای رسیدن به رله‌های مرتفع از پله‌های جنوبی بالا برو. بعضی هدف‌ها را می‌توان از دور با شلیک از کار انداخت.
+- وقتی هدف‌ها را انجام دادی، راه‌بند بالا می‌رود. در ۴۹ خروجی بین دو مسیر متصل، با نگه داشتن **Shift + W** هنگام عبور می‌توانی با سلاح فعلی مستقیماً وارد مرحلهٔ بعد شوی. برای دیدن گزارش عملیات، با سرعت عادی از خروجی بگذر. انتخاب پاداش و شروع فصل بعد همچنان صفحهٔ جدا دارند.
+- با کارت خدمات، نزدیک تابلوی **SERVICE** کلید **E** را بزن. در مسیرهای تازه، اگر مقصد معمول آسانسور از هدف فعلی جلوتر باشد، بازی تلاش می‌کند تو را پیش از هدف پیاده کند.
+
 ## مسیرها و تجهیزات
 
 - در «تجهیزات و میدان تمرین» مدل را بچرخان و از بین ۲۰ سلاح، شش طرح سلاح و شش ظاهر لباس انتخاب کن. روی آمار پراکندگی، صدا، وزن، اندازهٔ خشاب و زمان تعویض آن دقت کن. قطعات و طرح هر سلاح در پروندهٔ انتخاب‌شده ذخیره می‌شوند. سلاحی که باز شده می‌تواند سلاح شروع عملیات بعدی باشد. تجهیزات «سایه» با تپانچه شروع می‌شود.
@@ -103,15 +102,17 @@
 | NINTH | ۵۰ زره |
 | DEPOT | پر کردن ذخیرهٔ مهمات سلاح‌های بازشده |
 
-در «چالش‌ها» شهر، بندر یا کوهستان را انتخاب کن. در «بقا» پنج موج گشت حمله می‌کنند. بین موج‌ها بخشی از سلامتی و مهمات برمی‌گردد. در «مسابقه با زمان» باید در ۸۵ ثانیه از پنج حلقه عبور کنی. هر نگهبان شکست‌خورده سه ثانیه وقت اضافه می‌دهد. چالش‌ها و تمرین پیشرفت داستان را تغییر نمی‌دهند.
+در «چالش‌ها» بلوار میلاد، جنگل، شهر بارانی، بندر یا کوهستان را انتخاب کن. در «بقا» پنج موج گشت حمله می‌کنند. بین موج‌ها بخشی از سلامتی و مهمات برمی‌گردد. در «مسابقه با زمان» باید در ۸۵ ثانیه از پنج حلقه عبور کنی. هر نگهبان شکست‌خورده سه ثانیه وقت اضافه می‌دهد. چالش‌ها و تمرین پیشرفت داستان را تغییر نمی‌دهند.
 
 ## ذخیره و انتقال
+
+**ذخیرهٔ نسخهٔ ۳٫۳** اگر از نقطهٔ ذخیرهٔ وسط عملیات ادامه بدهی، همان عملیات با نقشهٔ قبلی باز می‌شود. با اتمام یا شروع دوبارهٔ عملیات، نقشه‌های تازه فعال می‌شوند.
 
 **انتقال از نسخهٔ ۲** پیشرفت فصل‌ها، سرنخ‌ها و رکوردهای ذخیرهٔ سازگار حفظ می‌شود. با تغییر نقشه‌ها، عملیات نیمه‌تمام از ابتدای همان عملیات اجرا می‌شود. بهتر است پیش از انتقال، فایل JSON نسخهٔ ۲ را جدا نگه داری.
 
 سه پروندهٔ داستانی در مرورگر وجود دارد. بازی پس از هدف‌های اصلی ذخیره می‌شود. هنگام توقف نیز می‌توان «ذخیرهٔ موقت» را زد. در میانهٔ عبور از مانع، عبور مشترک و حرکت کابین صبر کن تا حرکت تمام شود. آخرین ذخیرهٔ قبلی سالم به‌عنوان پشتیبان نگه داشته می‌شود.
 
-برای انتقال به کامپیوتر کلاس، از «پرونده‌های ذخیره» پروندهٔ مناسب را انتخاب کن و با «دریافت فایل» خروجی JSON بگیر. در سیستم مقصد پروندهٔ مورد نظر را انتخاب کن، «بارگذاری فایل» را بزن و پس از بررسی زمان و پیشرفت، بازیابی را تأیید کن. پیش از جایگزینی یک پروندهٔ مهم از آن خروجی بگیر. فایل JSON شامل پیشرفت داستان است. تنظیمات عمومی و فایل‌های صوتی محلی جدا هستند.
+برای انتقال به کامپیوتر دیگر، از «پرونده‌های ذخیره» پروندهٔ مناسب را انتخاب کن و با «دریافت فایل» خروجی JSON بگیر. در سیستم مقصد پروندهٔ مورد نظر را انتخاب کن، «بارگذاری فایل» را بزن و پس از بررسی زمان و پیشرفت، بازیابی را تأیید کن. پیش از جایگزینی یک پروندهٔ مهم از آن خروجی بگیر. فایل JSON شامل پیشرفت داستان است. تنظیمات عمومی و فایل‌های صوتی محلی جدا هستند.
 
 ذخیرهٔ محلی به مرورگر و نشانی اجرای بازی وابسته است. تغییر مسیر فایل، اجرای نسخهٔ سرور، حالت ناشناس یا پاک کردن داده‌های مرورگر می‌تواند دسترسی به ذخیرهٔ قبلی را تغییر دهد. اگر هشدار ذخیره دیدی، پیش از بستن صفحه خروجی بگیر.
 
@@ -125,7 +126,7 @@
 
 ## دامنهٔ نسخه
 
-۱۸ فصل شامل ۹۰ عملیات در سه منطقه است. هر عملیات چیدمانی ثابت و مجزا دارد. خیابان‌ها، ساختمان‌ها و وسایل از مجموعه‌ای مشترک ترکیب می‌شوند. ۲۰ سلاح بر پایهٔ پنج خانوادهٔ مدل ساخته شده‌اند. طراحی شخصیت‌ها و محیط سه‌بعدی و سبک‌پردازی‌شده است. برخی تابلوها و نام سلاح‌ها انگلیسی می‌مانند. مدت کمپین به کاوش، درگیری و تکرار مراحل بستگی دارد. [Update-FA.txt](Update-FA.txt) تغییرات نسخه‌های ۳٫۱ و ۳٫۰ و گزارش تاریخی نسخهٔ ۲ را دارد.
+۱۸ فصل شامل ۹۰ عملیات در شهر، بندر، مسیر جنگلی و ارتفاعات برفی است. هر عملیات چیدمانی ثابت و مجزا دارد. خیابان‌ها، ساختمان‌ها و وسایل از مجموعه‌ای مشترک ترکیب می‌شوند. ۲۰ سلاح بر پایهٔ پنج خانوادهٔ مدل ساخته شده‌اند. طراحی شخصیت‌ها و محیط سه‌بعدی و سبک‌پردازی‌شده است. برخی تابلوها و نام سلاح‌ها انگلیسی می‌مانند. مدت کمپین به کاوش، درگیری و تکرار مراحل بستگی دارد. [Update-FA.txt](Update-FA.txt) راهنمای فارسی نسخهٔ ۳٫۴ و گزارش تاریخی نسخهٔ ۲ را دارد.
 
 ## Development and verification
 
@@ -134,18 +135,13 @@ Open **Cold-Trace.html** for the standalone edition. Use **index.html** with its
 | PowerShell command | Result |
 | --- | --- |
 | `npm.cmd start` | Runs the local server at http://127.0.0.1:4173 |
-| `npm.cmd run lan` | Serves the game on all network interfaces for trusted LAN play |
-| `npm.cmd test` | Tests campaign logic, squads, match simulation and WebSocket frames in memory |
-| `npm.cmd run test:online` | Starts a local HTTP server and connects two native WebSocket clients over TCP |
-| `npm.cmd run qa:coop` | Rebuilds the standalone game and generates QA-Coop.html for a two-client browser simulation |
+| `npm.cmd test` | Tests the campaign, objective paths, equipment, movement, cover and collisions |
 | `npm.cmd run build` | Rebuilds Cold-Trace.html from the editable sources |
 | `npm.cmd run qa` | Generates QA.html for the standard browser suite |
 | `npm.cmd run soak` | Generates QA.html for an accelerated three-hour simulation |
 
-Open or refresh **QA.html** after generating it. Each command replaces the previous QA page. The distributed page runs the standard checks. Browser tests use in-memory storage. The opening test sends keyboard and mouse events on Story difficulty from the first menu to extraction. It checks the van plate, recorder, witness and roadblock. The extended checks cover both subtitle lines of 20 scenes, 20 weapons, drops, two challenges, seven kinds of stations, both class rewards, stairs, the ladder, the gate, combat, migration and saving. The campaign loop checks 90 distinct plans, paths from outside to the centre of 720 buildings, objectives and the ending. This loop places the player near targets and disables guards for extraction. Human playthrough length and difficulty remain unmeasured.
+Open or refresh **QA.html** after generating it. Each command replaces the previous QA page. The distributed page runs the standard checks. Browser tests use in-memory storage. The opening test sends keyboard and mouse events on Story difficulty from the first menu to extraction. It checks the van plate, recorder, witness and roadblock. The extended checks cover both subtitle lines of 20 scenes, 20 weapons, drops, two challenges, seven kinds of stations, range practice, campaign kit bonuses, stairs, the ladder, the gate, combat, migration and saving. The graphics checks draw the forest at all three quality settings, compare vegetation counts and collision data, test the precision sight and restore characters placed on a new tree. The campaign loop checks 90 distinct plans, 291 route segments across 84 through routes, raised relays, a direct transfer, access to 720 buildings, objectives and the ending. This loop places the player near targets and disables guards for extraction. Human playthrough length and difficulty remain unmeasured.
 
-The accelerated test runs 216,000 steps of 0.05 seconds across six operations with sound disabled and sampled rendering. For real-time diagnostics, start the local server and open http://127.0.0.1:4173/QA.html?live . Press **Start real-time test** and keep the tab visible. It runs for up to three hours with low-volume effects and samples frame time, resource counts, audio context state, follower delays and checkpoint validity. JavaScript heap readings depend on the browser. Press Esc to stop early and use **Save diagnostics** to download JSON. The full three-hour real-time run has not been verified.
+The accelerated test runs 216,000 steps of 0.05 seconds across six operations including the woodland approach and the snowy pass with sound disabled and sampled rendering. For real-time diagnostics, start the local server and open http://127.0.0.1:4173/QA.html?live . Press **Start real-time test** and keep the tab visible. It runs for up to three hours with low-volume effects and samples frame time, resource counts, audio context state, follower delays and checkpoint validity. JavaScript heap readings depend on the browser. Press Esc to stop early and use **Save diagnostics** to download JSON. Version 3.4 passed the standard checks in Chrome with SwiftShader. An accelerated test also passed during development. The full three-hour real-time run and discrete GPU frame rates remain unverified.
 
-The editable code is split across the campaign and cutscenes (`campaign.js`, `story.js`), rendering (`art.js`, `world.js`, `portraits.js`, `landscape.js`), level plans and gameplay (`districts.js`, `action.js`, `challenge.js`, `combat.js`, `missions.js`), weapons and customization (`arsenal.js`, `gear.js`), audio and effects (`effects.js`), interface and controls (`game.js`, `controls.js`, `locale.js`, `style.css`) and local saves (`profiles.js`). Browser checks live in `qa-browser.js`.
-
-The online interface and rendering live in `online.js` and `squad-play.js`. Client and server share `squad-map.js` and `weapons.js`. The Node server (`server.cjs`) uses `squad-socket.cjs` for WebSocket connections, `squad-rooms.cjs` for membership and `squad-match.cjs` for combat. See [ONLINE.md](ONLINE.md) for deployment and testing.
+The editable code is split across the campaign and cutscenes (`campaign.js`, `story.js`), rendering (`art.js`, `world.js`, `portraits.js`, `landscape.js`, `materials.js`, `woodland.js`, `outpost.js`, `avenue.js`, `crossings.js`), level plans and gameplay (`districts.js`, `journey.js`, `action.js`, `challenge.js`, `combat.js`, `missions.js`), weapons and customization (`weapons.js`, `arsenal.js`, `gear.js`, `equipment.js`), audio and effects (`effects.js`), interface and controls (`game.js`, `controls.js`, `locale.js`, `style.css`) and local saves (`profiles.js`). Browser checks live in `qa-browser.js`.

@@ -108,7 +108,7 @@ const opticTube=new T.CylinderGeometry(.052,.052,.079,32,1,true);
 const lensFinish=new T.MeshBasicMaterial({color:0x48a7ac,transparent:true,opacity:.135,side:T.DoubleSide});
 const sightSteel=new T.MeshStandardMaterial({color:0x363c42,roughness:.36,metalness:.43,bumpMap:steel.map,bumpScale:.0012,side:T.DoubleSide});
 for(const geo of [opticRim,sightLens,opticTube])assets.add(geo);
-function rifle(parent,id=0){
+function rifle(parent,id=0,firstPerson=false){
  const g=group(parent),pistol=id===1,long=id===3,pump=id===2,auto=id===4;
  const finish=pump?0x77523b:long?0x647262:auto?0x574b3e:gunmetal;
  const length=pistol?.105:long?.54:pump?.45:auto?.28:.36;
@@ -125,7 +125,10 @@ function rifle(parent,id=0){
  box(g,0,-.034,-.22,.09,.033,.23,pump?0x39271b:ink);
  box(g,0,0,.24,.073,.109,.24,ink);
  }
- for(let i=0;i<12;i++)box(g,0,.073,.123-i*.02,.079,.011,.014,gunmetal);
+ for(let i=0;i<12;i++){
+  box(g,0,.073,.123-i*.02,.079,.011,.014,firstPerson?machined:gunmetal);
+  if(firstPerson)for(const s of [-1,1])box(g,s*.04,.073,.123-i*.02,.006,.009,.014,graphite).rotation.z=s*.62
+ }
  for(let s of [-1,1]){
   box(g,s*.046,.016,.02,.006,.034,.09,ink);
   for(let j=0;j<5;j++)box(g,s*.046,-.024,.07-j*.014,.007,.023,.005,edge)
@@ -134,8 +137,9 @@ function rifle(parent,id=0){
  const tube=(y,z,r,l,c)=>{const a=cyl(g,0,y,z,r,l,c);a.rotation.x=pi/2;return a};
  tube(0,end-.058,.022,.15,ink);tube(0,end-.14,pistol?.032:.026,pistol?.25:.07,gunmetal);
  if(long){
- tube(.133,-.028,.051,.315,ink);for(let z of [-.19,.12])tube(.133,z,.063,.078,gunmetal);
- tube(.133,.161,.049,.004,0x163446);cyl(g,0,.19,-.028,.028,.052,edge)
+ if(!firstPerson){tube(.133,-.028,.051,.315,ink);for(let z of [-.19,.12])tube(.133,z,.063,.078,gunmetal);
+ tube(.133,.161,.049,.004,0x163446);cyl(g,0,.19,-.028,.028,.052,edge)}
+ }else if(firstPerson&&id===0){reflexHousing(g)
  }else if(!pistol&&!pump){
  mesh(g,opticTube,sightSteel,0,.126,-.035,1,1,1).rotation.x=pi/2;
  mesh(g,sightLens,lensFinish,0,.126,-.04,1,1,1);
@@ -152,7 +156,9 @@ function rifle(parent,id=0){
  box(g,0,.085,end,.012,.038,.016,ink);box(g,0,.097,end+.009,.009,.009,.003,lit(0xff7735))
  }
  
- g.userData.tip=end-(pistol?.27:.18);bake(g);
+ g.userData.tip=end-(pistol?.27:.18);
+ if(firstPerson)detailReceiver(g,id,g.userData.tip);
+ bake(g);
  const mag=group(g,0,-.107,pistol?.064:-.09);
  if(auto)cyl(mag,0,-.039,0,.106,.102,ink);
  else if(!pump){
@@ -162,7 +168,7 @@ function rifle(parent,id=0){
  g.userData.mag=mag;return g
 }
 function soldier(parent,hero=false,boss=false){
- const root=group(parent),body=group(root),dark=hero?cloth:boss?0x493733:0x465059;
+ const root=group(parent),body=group(root),dark=hero?cloth:boss?0x493733:patrolFabric();
  // Outfitted torso, carrier webbing and jointed limbs. Local forward is -Z.
  ball(body,0,1.235,0,.30,.41,.178,dark);box(body,0,1.246,0,.482,.49,.35,armor);
  cyl(body,0,1.548,0,.164,.135,cloth);
@@ -177,14 +183,14 @@ function soldier(parent,hero=false,boss=false){
   ball(body,s*.286,1.398,0,.123,.14,.134,dark);
   const el=V(s*.338,hero?1.06:1.168,hero?-.022:-.128);
   between(body,V(s*.285,1.41,0),el,.1,dark);
-  between(body,el,V(s*.085,1.32,s<0?-.51:-.24),.079,dark);
+  between(body,el,V(hero?s*.085:.066,1.32,s<0?-.51:-.24),.079,dark);
   cyl(body,s*.313,1.286,-.037,.107,.079,hero?armor:boss?0xde3621:0xc55925);
   box(body,s*.222,.99,.05,.11,.182,.189,nylon)
  }
  for(let i=-1;i<=1;i++)box(body,.125*i,1.17,-.197,.115,.183,.068,nylon);
  box(body,0,.954,0,.46,.138,.335,ink);
  if(!hero){
- newFace(body,0xb47652);
+ patrolGear(body,dark,boss);
  for(let k=0;k<4;k++)box(body,0,1.12+k*.06,.186,.39,.027,.026,nylon);
  for(let s of [-1,1])box(body,s*.161,1.34,.19,.047,.31,.05,cloth);
  ball(body,0,1.55,0,.204,.062,.197,armor);
@@ -196,7 +202,13 @@ function soldier(parent,hero=false,boss=false){
   between(l,V(),V(s*.03,-.43,-.022),.115,dark);
   between(l,V(s*.03,-.43,-.022),V(s*.05,-.823,.018),.087,dark);
   box(l,s*.035,-.44,-.086,.145,.154,.087,ink);box(l,s*.044,-.835,-.03,.168,.17,.275,ink);
-  box(l,s*.079,-.26,.013,.152,.174,.198,cloth)
+  box(l,s*.079,-.26,.013,.152,.174,.198,cloth);
+  if(!hero){
+   ball(l,s*.03,-.378,-.021,.116,.185,.109,dark);
+   ball(l,s*.035,-.44,-.11,.092,.12,.046,nylon);
+   cyl(l,s*.047,-.687,.01,.097,.083,ink);
+   box(l,s*.044,-.905,-.048,.173,.041,.291,0x151819)
+  }
  }
  const gun=hero?rifle(body,0):null;
  if(hero){

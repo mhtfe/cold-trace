@@ -1,7 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=f=>fs.readFileSync(f+'.js','utf8');
-for(const f of ['weapons','squad-map','online-config','online','squad-play','art','campaign','arsenal','districts','landscape','portraits','story','action','challenge','world','game','combat','locale','effects','gear','controls','profiles','missions','qa-browser'])new vm.Script(read(f),{filename:f+'.js'});
+for(const f of ['weapons','art','campaign','arsenal','districts','materials','equipment','woodland','outpost','journey','avenue','crossings','landscape','portraits','story','action','challenge','world','game','combat','locale','effects','gear','controls','profiles','missions','qa-browser'])new vm.Script(read(f),{filename:f+'.js'});
 const data=read('campaign'),combat=read('combat'),game=read('game');
+const districts=read('districts'),journey=read('journey'),art=read('art');
+const roads=[art.slice(art.indexOf('function random'),art.indexOf('const rng=')),districts.slice(0,districts.indexOf('function roomAt')),journey.slice(0,journey.indexOf('function travelCard'))].join('\n');
 const movement=combat.slice(combat.indexOf('function intersect'),combat.indexOf('function spawnGuard'));
 const logic=game.slice(game.indexOf('const rules='),game.indexOf('function endMission'));
 const source=[read('vendor/three.min'),read('weapons'),data,movement,logic,`
@@ -69,6 +71,42 @@ assert.equal(blocked(-8.1,-8.01),false);
 solids.push({x:-8.1,z:-8.01,w:.5,d:1,h:2.5});
 assert.equal(blocked(-8.1,-8.01),true);
 assert.equal(weapons.length,20);
-console.log('PASS',routes,'operations,',layouts.size,'layouts,',types.size,'mission types,',coords,'reachable base points, movement, cover, smoke and',sample,'collision comparisons');
+console.log('PASS',routes,'legacy operations,',layouts.size,'layouts,',types.size,'mission types,',coords,'reachable base points, movement, cover, smoke and',sample,'collision comparisons');
+{
+${roads}
+const mix=(a,b,t)=>a+(b-a)*t,player={},special={},mini='';
+const shapes=new Set(),places=new Set(),layouts=new Set();
+let last;
+assert.equal(itinerary.length,90);
+for(let id=0;id<90;id++){
+ const m=route(Math.floor(id/5),id%5),plan=districtPlan(m);
+ const row=itinerary[id];
+ assert.match(row.lane,/^[0-8]{6}$/);
+ assert.ok(row.names[0]&&row.names[1]&&row.kind);
+ places.add(row.names.join('~'));
+ if(storySets.includes(id))last=null;
+ else{
+  const path=coursePlan(m,plan);
+  if(last)assert.equal(path.start.x,last.x);
+  assert.equal(path.start.z,66);
+  assert.equal(plan.exit.z,-66);
+  assert.equal(waypoints(m).length,path.points.length);
+  shapes.add(path.xs.join(','));
+  let prev=path.start;
+  for(const node of [...path.points,...(m.type==='K'?[path.boss]:[]),plan.exit]){
+   assert.ok(Number.isFinite(node.x)&&Math.abs(node.x)<64&&node.z<prev.z,'forward objective '+id);
+   prev=node
+  }
+  for(const point of path.reserved)assert.ok(Number.isFinite(point.x)&&Number.isFinite(point.z));
+  const clone=coursePlan(m,districtPlan(m));
+  assert.deepEqual(clone.xs,path.xs);
+  assert.deepEqual(clone.points,path.points);
+  last=plan.exit;
+ }
+ layouts.add(JSON.stringify(plan.rooms))
+}
+assert.equal(shapes.size,84);assert.equal(places.size,90);assert.equal(layouts.size,90);
+console.log('PASS',places.size,'named locations,',layouts.size,'current layouts,',shapes.size,'distinct routes and',storySets.length,'dedicated story sets');
+}
 `].join('\n');
 try{vm.runInNewContext(source,{assert,console},{timeout:90000})}catch(e){console.error(e.message,e.stack.split('\n').slice(-9).join('\n'));process.exitCode=1}

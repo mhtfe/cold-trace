@@ -6,7 +6,7 @@ function get(k){try{return safeJson(localStorage.getItem(k))}catch{return null}}
 const settings={lang:1,volume:52,quality:1,difficulty:1,sensitivity:48,fov:76,voices:1,slot:0,bindings:{},speech:90,music:36,ambient:58,effects:80,bob:70,shake:65,zoomRun:70,blastShake:54,low:0,colors:0,subtitle:18,subBg:78,subTime:100,speakers:1,captions:1,vertical:48,invert:0,aimScale:55,scopeScale:24,adaptive:1,metrics:0,toggleRun:0,toggleCrouch:0,toggleADS:0,toggleUse:0,toggleMap:0,...get('coldtrace.options')};
 function persist(){try{localStorage.setItem('coldtrace.options',JSON.stringify(settings))}catch{storageOK=false}}
 const fresh=()=>({version:2,started:false,index:0,best:0,time:0,kills:0,kit:'none',files:[],side:[],layout:3,mods:weapons.map(()=>0),skins:weapons.map(()=>0),owned:[0,1,2,3,4],primary:0,tools:[],records:{},taught:{},history:[],cp:null,date:0});
-let storageOK=true,mini='',restoreSlot=false,save=loadSlot(settings.slot),saveLabel=0,kitReturn=null;
+let storageOK=true,mini='',restoreSlot=false,save=loadSlot(settings.slot),saveLabel=0;
 function valid(s){
  const int=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;
  const point=a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.z)&&Math.abs(a.x)<=65&&Math.abs(a.z)<=77;
@@ -22,6 +22,7 @@ function valid(s){
  if(s.records&&Object.values(s.records).some(n=>!int(n,1e7)))return false;
  if(s.history!==undefined&&(!Array.isArray(s.history)||s.history.length>12||!s.history.every(id=>typeof id==='string'&&/^[a-z0-9-]{1,36}$/.test(id))))return false;
  const c=s.cp;if(!c)return true;
+ if(c.courseRevision!==undefined&&!int(c.courseRevision,1))return false;
  const count=waypoints(route(Math.floor(s.index/5),s.index%5)).length;
  if(c.order&&(!Array.isArray(c.order)||c.order.length!==count||new Set(c.order).size!==count||!c.order.every(i=>int(i,count-1))))return false;
  if(!point(c.p)||!int(c.phase,count)||!int(c.selected,s.layout===3?weapons.length-1:4)||!Array.isArray(c.guards)||c.guards.length>80||!Array.isArray(c.ammo)||c.ammo.length!==(s.layout===3?weapons.length:5)||!c.ammo.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>int(n,2000))))return false;
@@ -64,7 +65,7 @@ function commit(){
 function checkpoint(){
  if(mini||!['play','paused'].includes(mode)||player.hp<=0||vault||special.ride||special.crossing)return;
  const p={...player,vy:0};delete p.path;
- save.cp={p,phase,order:nodes.map(n=>n.id),selected,ammo:ammo.map(a=>[...a]),hold,alarm:alarmTime,score:{...score},alerted,
+ save.cp={p,phase,courseRevision:special.legacy?0:1,order:nodes.map(n=>n.id),selected,ammo:ammo.map(a=>[...a]),hold,alarm:alarmTime,score:{...score},alerted,
  guards:guards.map(({x,z,y=0,baseX,baseZ,hp,dead,boss,facing,weapon,collected=false})=>({x,z,y,baseX,baseZ,hp,dead,boss,facing,weapon,collected})),
  barrels:barrels.map(o=>o.alive),boxes:supplies.map(o=>o.o.visible),
  friend:daughter?{x:daughter.position.x,y:daughter.position.y,z:daughter.position.z}:null,flags:{...special.flags},command:special.cmd,safe:special.safe};
@@ -85,7 +86,8 @@ function restore(c){
  supplies.forEach((o,i)=>o.o.visible=c.boxes[i]!==false);
  if(c.friend&&daughter)daughter.position.set(c.friend.x,c.friend.y||0,c.friend.z);
  if(c.friend&&daughter&&c.command){special.cmd=c.command;if(c.command==='cover')special.safe={x:c.safe.x,z:c.safe.z}}
- Object.assign(special.flags,c.flags||{});syncFlags()
+ Object.assign(special.flags,c.flags||{});syncFlags();
+ if(special.trees)for(const actor of [player,...guards])clearRestoredTrunk(actor)
 }
 function saveTime(s){return s.date?new Date(s.date).toLocaleString(fa()?'fa-IR':'en-GB'):L('Empty','خالی')}
 function saveStatus(){return !storageOK?L('Storage blocked • session only','ذخیره مسدود است • فقط همین جلسه'):mini?L('Practice • progress isolated','تمرین • جدا از داستان'):L('Saved ','ذخیره شد ')+saveTime(save)}

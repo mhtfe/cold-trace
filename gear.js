@@ -3,15 +3,24 @@ let viewWeapon=0,displayGun,displayYaw=0,gearDrag=false,gearFrom=0;
 const originalWeapons=weapons.map(w=>({...w}));
 const installations=guns.map((g,id)=>{
  const scope=group(g,0,.112,-.087),mag=group(g,0,-.213,-.09),grip=group(g,0,-.118,-.272),can=group(g,0,0,g.userData.tip-.065);
- for(let a of [-1,1])box(scope,a*.047,.019,0,.012,.075,.048,0x765844);
- box(scope,0,.061,0,.107,.013,.046,0x765844);
+ if(weapons[id].kind===0){
+  // The added magnifier sits behind the built-in reflex sight on the same axis.
+  scope.position.set(0,.141,.108);
+  mesh(scope,opticTube,sightSteel,0,0,0,1,1,1).rotation.x=pi/2;
+  for(let z of [-.04,.04])mesh(scope,opticRim,sightSteel,0,0,z,1,1,1);
+  face(scope,0,0,.034,.064,.064,lensFinish);
+  box(scope,0,-.055,0,.087,.033,.07,gunmetal)
+ }else{
+  for(let a of [-1,1])box(scope,a*.047,.019,0,.012,.075,.048,0x765844);
+  box(scope,0,.061,0,.107,.013,.046,0x765844)
+ }
  box(mag,0,0,0,.081,.099,.12,0x4c4232);
  cyl(grip,0,0,0,.033,.146,nylon);
  cyl(can,0,0,0,.037,.19,ink).rotation.x=pi/2;
  return [scope,mag,grip,can]
 });
 function compatible(i,j){i=weapons[i].kind;return ![[3,0],[2,1],[1,2],[1,3],[2,3]].some(a=>i===a[0]&&j===a[1])}
-function mod(i,j){return mini!=='squad'&&compatible(i,j)&&!!(save.mods[i]&(1<<j))}
+function mod(i,j){return compatible(i,j)&&!!(save.mods[i]&(1<<j))}
 function configure(){
  weapons.forEach((w,i)=>{
  const b=originalWeapons[i];Object.assign(w,b);
@@ -33,7 +42,7 @@ function workbench(){
  configure();
  const i=viewWeapon,w=weapons[i];
  if(displayGun){displayGun.traverse(o=>{if(o.isInstancedMesh)o.dispose()});displayGun.removeFromParent()}
- displayGun=group(labScene,0,0,w.kind===1?-.86:-1.12);const copy=guns[i].clone();copy.visible=true;copy.position.set(0,.028,.13);copy.userData={};displayGun.add(copy);
+ displayGun=group(labScene,0,0,w.kind===1?-.65:-.92);const copy=guns[i].clone();copy.visible=true;copy.position.set(0,.014,w.kind===3?.226:.139);copy.userData={};displayGun.add(copy);
  const stats=L('Extra weight','وزن اضافه')+' '+digits(w.weight.toFixed(2))+' kg · '+L('Dispersion','پراکندگی')+' '+digits((w.spread*1000).toFixed(1))+' · '+L('Noise','صدا')+' '+digits(w.noise)+' m · '+L('Zoom','بزرگ‌نمایی')+' '+digits((76/w.zoom).toFixed(1))+'× · '+L('Reload','خشاب')+' '+digits(w.mag)+' / '+digits(w.reload.toFixed(2))+' s';
  const aimMs=Math.round(1000*Math.log(10)*(1+w.weight*.28)/14);
  panel(L('WORKBENCH','میز تجهیزات'),weaponName(i),'<div id="wardrobe"></div><canvas id="bench" width="840" height="286"></canvas><div class="meta">'+L('Drag to rotate','برای چرخاندن بکش')+' • '+stats+' • '+L('Aim time ≈ ','زمان تقریبی نشانه‌گیری ')+digits(aimMs)+' ms</div><div id="parts"></div>',[
@@ -56,31 +65,26 @@ function workbench(){
  });renderWeapon()
 }
 function practice(name){
+ if(name!=='range'&&name!=='reward')return;
  mini=name;start(0,false);
  if(name==='range')switchGun(viewWeapon)
 }
 function finishPractice(){
- const demo=mini==='demo';
  mode='complete';release();stopSpeech();
- if(demo&&phase<nodes.length){home();return}
- if(demo){
- const take=t=>{kitReturn=t;practice('reward')};
- panel(L('CLASS DEMO','نمایش کلاسی'),L('Choose and test','انتخاب و آزمایش'),'<p>'+L('Try your reward in the range. Story progress stays intact.','پاداش را در میدان آزمایش کن. داستان اصلی تغییر نمی‌کند.')+'</p>',[button(L('Armor +50','زره ۵۰+'),()=>take('armor'),true),button(L('Extra grenades','نارنجک اضافه'),()=>take('ordnance')),button(L('Exit','خروج'),home)],home)
- }else if(mini==='reward'&&kitReturn===null){
- mini='';brief(save.index)
- }else home()
+ if(mini==='reward'){mini='';brief(save.index)}
+ else home()
 }
 const handModels=[];
 for(const s of [-1,1]){
  const hand=group(rig);handModels.push(hand);
- ball(hand,0,0,0,.068,.071,.089,armor);
+ ball(hand,0,0,0,.068,.071,.089,gloveLeather);
  for(let k=0;k<4;k++){
  const digit=group(hand,-s*.018,.028,-.057+k*.034);
- ball(digit,0,0,0,.058,.021,.022,nylon);
+ ball(digit,0,0,0,.058,.021,.022,gloveWeave);
  ball(digit,-s*.042,.018,0,.021,.043,.019,ink)
  }
- ball(hand,s*.032,.038,-.049,.029,.054,.027,cloth).rotation.z=s*.74;
- const sleeve=between(rig,V(),V(0,1,0),.074,cloth);
+ outfitHand(hand,s);
+ const sleeve=between(rig,V(),V(0,1,0),.074,gloveWeave);
  hand.userData.sleeve=sleeve
 }
 function animateHands(u){
@@ -92,8 +96,8 @@ function animateHands(u){
  mag.rotation.x=kind===4?dip*.9:0;
  handModels.forEach((hand,i)=>{
  const sign=i===0?-1:1;
- const grip=i===0?-.24:.07;
- hand.position.set(.051*sign,-.071,grip);
+ const grip=i===0?(kind===1?-.097:-.221):.07;
+ hand.position.set(.051*sign,i===0?-.047:-.071,grip);
  if(i===0){
  const z=[-.084,.063,-.27,-.095,-.084][kind];
  hand.position.z=mix(grip,z,Math.min(1,swing*2.7));
